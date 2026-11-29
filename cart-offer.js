@@ -118,15 +118,25 @@ function cartOfferBadgeMarkup(item) {
   if (!offer) return "";
   return `<span class="new-badge offer-badge" aria-hidden="true"><b>${state.lang === "en" ? `${cartOfferLabel(offer)} OFF` : `خصم ${cartOfferLabel(offer)}`}</b></span>`;
 }
+// المبلغ بعد خصم المنتج (نفس حساب السيرفر بالفلس).
+function cartOfferDiscounted(terms, amount) {
+  const fils = Math.round(Number(amount || 0) * 1000);
+  const off = terms.type === "fixed" ? Math.round(Number(terms.amount) * 1000) : Math.round(fils * Number(terms.amount) / 100);
+  return Math.max(0, fils - Math.min(fils, off)) / 1000;
+}
+// «السعر الحالي» في صفحة الخيارات: الرقم الحالي عليه خط أحمر وجنبه السعر بعد الخصم.
+function cartOfferCurrentPriceMarkup(item, amount) {
+  const terms = cartOfferForProduct(item?.id)?.terms;
+  if (!terms || !(Number(amount) > 0)) return `<b>${money(amount)}</b>`;
+  return `<span class="offer-current-price"><del>${money(amount)}</del><b>${money(cartOfferDiscounted(terms, amount))}</b></span>`;
+}
 // سعر المنتج بعد الخصم (منتجات السعر الثابت فقط).
 function cartOfferPriceMarkup(item) {
   const offer = cartOfferForProduct(item?.id);
   const terms = offer?.terms;
   const price = Number(item?.price || 0);
   if (!terms || !(price > 0)) return "";
-  const fils = Math.round(price * 1000);
-  const off = terms.type === "fixed" ? Math.round(Number(terms.amount) * 1000) : Math.round(fils * Number(terms.amount) / 100);
-  const after = Math.max(0, fils - Math.min(fils, off)) / 1000;
+  const after = cartOfferDiscounted(terms, price);
   return `<span class="sale-price offer-price"><del>${money(price)}</del><b>${money(after)}</b><i class="sale-badge">${escapeHtml(cartOfferText(`خصم ${cartOfferLabel(offer)}`, `${cartOfferLabel(offer)} off`))}</i></span>`;
 }
 

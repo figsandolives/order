@@ -65,3 +65,8 @@ body:has(#checkoutModal:not(.hidden)) .cart-offer-banner,body:has(#authModal:not
 .product-card.offer-spot{animation:offerSpot 1.6s .3s ease-out 2}
 @keyframes offerSpot{0%{box-shadow:0 0 0 0 #d6282866}70%{box-shadow:0 0 0 12px #d6282800}100%{box-shadow:0 0 0 0 #d6282800}}
 @media(prefers-reduced-motion:reduce){.product-offer-card .product-card,.product-card.offer-spot{animation:none}}
+
+/* صفحة الخيارات: السعر الحالي عليه خط أحمر وجنبه السعر بعد خصم المنتج */
+.selection-price .offer-current-price{display:inline-flex;align-items:baseline;gap:8px}
+.selection-price .offer-current-price del{color:#7b8a82;font-weight:700;font-size:12px;text-decoration:line-through;text-decoration-color:#d62828;text-decoration-thickness:2px}
+.selection-price .offer-current-price b{color:#d62828}
