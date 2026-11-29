@@ -1224,8 +1224,10 @@ function persistUser() {
 function saveCustomerSession(authResult, phone) {
   const token = String(authResult?.sessionToken || "");
   if (!token || normalizePhone(phone).length !== 8) throw new Error(tr("accountSyncFailed"));
+  const changed = customerSessionToken !== token;
   customerSessionToken = token;
   localStorage.setItem("figsOlivesCustomerSession", token);
+  if (changed && catalogReady) setTimeout(() => refreshCatalogFromServer(), 0);
 }
 
 async function syncUserToServer() {
@@ -1620,6 +1622,12 @@ function productQuantityControl(id, quantity, detail = false) {
   </div>`;
 }
 
+// «اشترِ ١ واحصل على ١ مجاناً» لعروض الأغلفة، وكلمة «مجاناً» بشارة حمراء.
+function offerDealMarkup(item, tag = "p") {
+  const deal = String(item?.offer?.dealAr || "");
+  if (!deal) return "";
+  return `<${tag} class="offer-deal">${escapeHtml(deal).replace(/مجاناً|مجانا/, match => `<b>${match}</b>`)}</${tag}>`;
+}
 function productCard(item, category) {
   const source = productImages(item)[0] || "logo.png";
   const quantity = cartQuantity(item.id);
@@ -1641,7 +1649,7 @@ function productCard(item, category) {
         ${availabilityText ? "" : (minimumOrderConfig(item.minimumOrder) ? `<div class="minimum-order-badge">${escapeHtml(minimumOrderText(item.minimumOrder))}</div>` : "")}
         ${availabilityText || hasOptionPreparation ? "" : `<span class="preparation-badge" aria-label="${escapeHtml(preparationLabel(item))}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg>${escapeHtml(preparationLabel(item))}</span>`}
         <h3>${escapeHtml(productName(item))}</h3>
-        <p>${escapeHtml(productDescription(item) || item.nameEn || item.name)}</p>
+        ${item.offer ? offerDealMarkup(item) : `<p>${escapeHtml(productDescription(item) || item.nameEn || item.name)}</p>`}
         <div class="product-foot"><strong>${productPriceMarkup(item)}</strong><div class="product-quantity-slot" data-product-quantity="${escapeHtml(item.id)}">${productQuantityControl(item.id, quantity)}</div></div>
       </div>
     </article>`;
@@ -1701,6 +1709,10 @@ function normalizeCovers(list) {
     image: String(cover?.image || ""),
     innerImage: String(cover?.innerImage || "").trim(),
     stripImage: String(cover?.stripImage || "").trim(),
+    // غلاف فيديو (مثل عروض الجمعة البيضاء): يتكرر بدون توقف، والنص داخل الفيديو نفسه.
+    video: String(cover?.video || "").trim(),
+    videoPoster: String(cover?.videoPoster || "").trim(),
+    isOffers: Array.isArray(cover?.offers) && cover.offers.length > 0,
     innerImages: (Array.isArray(cover?.innerImages) ? cover.innerImages : [cover?.innerImage]).map(src => String(src || "").trim()).filter(Boolean),
     imagePages: normalizeImagePages(cover?.imagePages),
     helperProductIds: (Array.isArray(cover?.helperProductIds) ? cover.helperProductIds : []).map(String).slice(0, 3),
@@ -1842,7 +1854,11 @@ function coverMosaicMarkup(cover) {
     return `<span class="cover-mosaic-row"><span class="cover-mosaic-track" style="--mosaic-duration:${((150 / speed) * (1 + row * .22)).toFixed(1)}s">${cells}${cells}</span></span>`;
   }).join("")}</span>`;
 }
+function coverVideoMarkup(cover) {
+  return `<video class="cover-video" src="${escapeHtml(cover.video)}"${cover.videoPoster ? ` poster="${escapeHtml(cover.videoPoster)}"` : ""} muted autoplay loop playsinline preload="auto" disablepictureinpicture aria-hidden="true"></video>`;
+}
 function coverTileMarkup(cover) {
+  if (cover.video) return `<a class="world-tile size-${cover.size} is-video" href="${escapeHtml(prettyPath(cover))}" data-cover-open="${escapeHtml(cover.id)}" aria-label="${escapeHtml(coverText(cover, "name"))}">${coverVideoMarkup(cover)}</a>`;
   const animated = cover.imageMode === "animated";
   return `<a class="world-tile size-${cover.size}${animated ? " is-animated" : ""}" href="${escapeHtml(prettyPath(cover))}" data-cover-open="${escapeHtml(cover.id)}">
     ${animated ? coverMosaicMarkup(cover) : (cover.image ? `<img src="${escapeHtml(cover.image)}" alt="" loading="lazy" decoding="async">` : "")}
@@ -2041,7 +2057,30 @@ function renderCatalogWorlds() {
   if (PICKER_MODE) { host.classList.add("hidden"); host.innerHTML = ""; return; }
   const covers = activeCover() ? [] : visibleCovers();
   host.classList.toggle("hidden", !covers.length);
-  host.innerHTML = covers.length ? `<div class="catalog-worlds-grid">${covers.map(coverTileMarkup).join("")}</div>` : "";
+  const markup = covers.length ? `<div class="catalog-worlds-grid">${covers.map(coverTileMarkup).join("")}</div>` : "";
+  // نفس الأغلفة: ما نعيد بناءها، عشان فيديو الغلاف يكمل تشغيله بدون انقطاع.
+  if (host.dataset.markup === markup) return;
+  host.dataset.markup = markup;
+  host.innerHTML = markup;
+  holdForCoverVideos(host);
+}
+
+// مرحلة التحميل: الأغلفة تبقى رمادية لين يجهز فيديو الغلاف (أو ٦ ثواني كحد أقصى)، ثم تظهر كلها مع بعض.
+const readyCoverVideos = new Set();
+function holdForCoverVideos(host) {
+  const videos = [...host.querySelectorAll("video.cover-video")];
+  videos.forEach(video => { video.muted = true; const play = video.play?.(); if (play?.catch) play.catch(() => {}); });
+  const pending = videos.filter(video => !readyCoverVideos.has(video.currentSrc || video.src) && video.readyState < 3);
+  if (!pending.length) { host.classList.remove("video-wait"); return; }
+  host.classList.add("video-wait");
+  let left = pending.length;
+  const release = () => { clearTimeout(timer); host.classList.remove("video-wait"); };
+  const timer = setTimeout(release, 6000);
+  pending.forEach(video => {
+    const done = () => { readyCoverVideos.add(video.currentSrc || video.src); if (--left <= 0) release(); };
+    video.addEventListener("canplay", done, { once: true });
+    video.addEventListener("error", done, { once: true });
+  });
 }
 
 function coverBannerMarkup(cover) {
@@ -2072,7 +2111,12 @@ function renderCoverStage() {
   document.body.classList.toggle("cover-image-page", Boolean(cover && !cover.filtered && !activeProductFilter() && cover.imagePages.some(page => page.active && page.image && page.regions.length)));
   // صفحة الغلاف تبدأ بالأقسام والمنتجات على طول؛ الهيدر يعرض «رجوع» واسم الغلاف بدل اسم المخبز.
   const stage = $("#coverStage");
-  if (stage) stage.innerHTML = "";
+  document.body.classList.toggle("offers-cover", Boolean(cover?.isOffers));
+  if (stage) {
+    // غلاف الفيديو: الفيديو نفسه أعلى صفحة الغلاف (يبقى شغال بدون إعادة تحميل).
+    const banner = cover?.video ? `<div class="cover-video-banner">${coverVideoMarkup(cover)}</div>` : "";
+    if (stage.dataset.markup !== banner) { stage.dataset.markup = banner; stage.innerHTML = banner; stage.querySelector("video")?.play?.()?.catch?.(() => {}); }
+  }
   // شريط صور الغلاف (cover.stripImage): صورة مفرغة تتكرر جنب بعضها وتتحرك بدون توقف فوق صفحة الغلاف.
   const photoStrip = $("#coverPhotoStrip");
   if (photoStrip) {
@@ -2323,7 +2367,7 @@ function matchingSearchProducts(query) {
   const normalized = String(query || "").trim().toLocaleLowerCase();
   if (!normalized) return [];
   const allowed = PICKER_MODE ? null : coveredProductIds();
-  return state.products.filter(item => (!allowed || allowed.has(String(item.id))) &&
+  return state.products.filter(item => !item.offer && (!allowed || allowed.has(String(item.id))) &&
     [item.name, item.nameEn, item.description, item.descriptionEn]
       .filter(Boolean)
       .join(" ")
@@ -3665,7 +3709,7 @@ function renderReview() {
   $("#checkoutBody").innerHTML = `
     <section class="checkout-review"><div class="cart-list">${cartItems().map(({ cartKey, product: item, quantity, note, options }) => { const minimumIssue = cartItemMinimumIssue({ product: item, quantity, options }); const fillingIssue = cartItemFillingIssue({ product: item, quantity, options }); return `
       <div class="cart-row ${minimumIssue || fillingIssue ? "minimum-order-warning" : ""}"><img src="${escapeHtml(thumbnailUrl(productImages(item)[0]) || "logo.png")}" alt="">
-        <div class="cart-copy"><h4>${escapeHtml(cartDisplayName(item, options))}</h4>${cartDetailOptions(item, options).length ? `<small class="cart-options">${escapeHtml(cartDetailOptions(item, options).map(optionSummary).join("، "))}</small>` : ""}${minimumIssue ? `<small class="minimum-order-warning-note">${escapeHtml(minimumOrderText(minimumIssue.minimum))}</small>` : ""}${fillingIssue ? `<small class="minimum-order-warning-note">${escapeHtml(state.lang === "ar" ? `الحشوات: ${new Intl.NumberFormat("ar-KW").format(fillingIssue.selectedQuantity)} من ${new Intl.NumberFormat("ar-KW").format(fillingIssue.required)}. احذف هذا الصنف وأضفه مجدداً لتوزيع الحشوات بدقة.` : `Fillings: ${fillingIssue.selectedQuantity} of ${fillingIssue.required}. Remove this item and add it again to distribute fillings correctly.`)}</small>` : ""}<strong>${money(selectionFlowTotal(item, options, quantity))}</strong></div><label class="cart-note-label"><textarea aria-label="${state.lang === "ar" ? "ترك ملاحظة" : "Leave a note"}" data-cart-note="${escapeHtml(cartKey)}" maxlength="240" placeholder="${state.lang === "ar" ? "ترك ملاحظة" : "Leave a note"}">${escapeHtml(note)}</textarea></label>
+        <div class="cart-copy"><h4>${escapeHtml(cartDisplayName(item, options))}</h4>${item.offer ? offerDealMarkup(item, "small") : ""}${cartDetailOptions(item, options).length ? `<small class="cart-options">${escapeHtml(cartDetailOptions(item, options).map(optionSummary).join("، "))}</small>` : ""}${minimumIssue ? `<small class="minimum-order-warning-note">${escapeHtml(minimumOrderText(minimumIssue.minimum))}</small>` : ""}${fillingIssue ? `<small class="minimum-order-warning-note">${escapeHtml(state.lang === "ar" ? `الحشوات: ${new Intl.NumberFormat("ar-KW").format(fillingIssue.selectedQuantity)} من ${new Intl.NumberFormat("ar-KW").format(fillingIssue.required)}. احذف هذا الصنف وأضفه مجدداً لتوزيع الحشوات بدقة.` : `Fillings: ${fillingIssue.selectedQuantity} of ${fillingIssue.required}. Remove this item and add it again to distribute fillings correctly.`)}</small>` : ""}<strong>${money(selectionFlowTotal(item, options, quantity))}</strong></div><label class="cart-note-label"><textarea aria-label="${state.lang === "ar" ? "ترك ملاحظة" : "Leave a note"}" data-cart-note="${escapeHtml(cartKey)}" maxlength="240" placeholder="${state.lang === "ar" ? "ترك ملاحظة" : "Leave a note"}">${escapeHtml(note)}</textarea></label>
         <div class="qty"><button data-plus="${escapeHtml(cartKey)}">+</button><span>${quantity}</span><button data-minus="${escapeHtml(cartKey)}">${quantity === 1 ? "×" : "−"}</button></div>
       </div>`; }).join("")}</div><div class="checkout-sticky-actions">${cartHasLongPreparationItems() ? `<p class="long-preparation-notice">${state.lang === "ar" ? "ملاحظة: يوجد في طلبك أصناف تأخذ وقت للتجهيز.. لذا يرجى العلم أنه قد يتأخر طلبك أو يتم تأجيله." : "Note: Your order includes items that need extra preparation time, so it may be delayed or rescheduled."}</p>` : ""}${totalsHtml()}<button class="primary" id="next1">${tr("confirmContinue")}</button></div></section>`;
   $$('[data-cart-note]').forEach(input => input.onchange = () => updateCartNote(input.dataset.cartNote, input.value));
@@ -4760,7 +4804,7 @@ function currentInvoiceModel() {
     scheduledAt: scheduled?.getTime() || null,
     expectedStart: asapWindow?.start.getTime() || null,
     expectedEnd: asapWindow?.end.getTime() || null,
-    items: cartItems().map(({ product: item, quantity, note, options }) => ({ id: String(item.id), nameAr: cartDisplayName(item, options, "ar"), nameEn: cartDisplayName(item, options, "en"), preparation: item.preparation || null, quantity, note, options, unitPrice: unitPrice(item, options), total: unitPrice(item, options) * quantity })),
+    items: cartItems().map(({ product: item, quantity, note, options }) => ({ id: String(item.id), nameAr: cartDisplayName(item, options, "ar"), nameEn: cartDisplayName(item, options, "en"), preparation: item.preparation || null, quantity, note, options, unitPrice: unitPrice(item, options), total: unitPrice(item, options) * quantity, ...(item.offer ? { offer: item.offer } : {}) })),
     subtotal: subtotal(), deliveryFee: deliveryFee(), total: total(), paymentMethod: state.paymentMethod || "knet", status: "paid"
   };
 }
@@ -5316,11 +5360,17 @@ function catalogVersion(catalog) {
 
 let liveCatalogVersion = null;
 
+// المنيو مع جلسة العميل: أغلفة التجربة (مثل عروض الجمعة البيضاء قبل اعتمادها) يرسلها السيرفر لأرقامها فقط.
+function fetchViewerCatalog() {
+  if (!customerSessionToken || PICKER_MODE) return orderingApi("/catalog");
+  return orderingApi("/catalog", { headers: { Authorization: `Bearer ${customerSessionToken}` } }).catch(() => orderingApi("/catalog"));
+}
+
 async function refreshCatalogFromServer() {
   try {
     const [version, catalog] = await Promise.all([
       orderingApi("/catalog/version").then(result => result.version, () => null),
-      orderingApi("/catalog")
+      fetchViewerCatalog()
     ]);
     if (version) liveCatalogVersion = version;
     return applyCatalog(catalog, true, true);
@@ -5358,7 +5408,7 @@ async function checkCatalogUpdates() {
     const firstCheck = liveCatalogVersion === null;
     liveCatalogVersion = version;
     if (firstCheck) return;
-    const catalog = await orderingApi("/catalog");
+    const catalog = await fetchViewerCatalog();
     const anchor = catalogScrollAnchor();
     const cartBefore = cartCount(), openProduct = state.detailProductId;
     if (!applyCatalog(catalog, true, true)) return;

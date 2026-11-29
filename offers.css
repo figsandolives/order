@@ -1,0 +1,74 @@
+/* أغلفة الفيديو وأغلفة العروض (مثل «عروض الجمعة البيضاء»). */
+
+/* غلاف الفيديو في الرئيسية: الفيديو يملأ الغلاف، بدون تظليل ولا اسم (النص داخل الفيديو) */
+.world-tile.is-video{background:#f4f6f1}
+.world-tile.is-video::before{display:none}
+.world-tile .cover-video{position:absolute;inset:0;z-index:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;background:#f4f6f1}
+
+/* مرحلة التحميل: الأغلفة رمادية لين يجهز الفيديو، ثم تظهر كلها مع بعض */
+.catalog-worlds.video-wait .world-tile{
+  background:#ebede8;
+  background-image:linear-gradient(100deg,rgba(255,255,255,0) 30%,rgba(255,255,255,.65) 50%,rgba(255,255,255,0) 70%);
+  background-size:220% 100%;background-repeat:no-repeat;
+  animation:skShimmer 1.25s ease-in-out infinite;box-shadow:none
+}
+.catalog-worlds.video-wait .world-tile::before,
+.catalog-worlds.video-wait .world-tile > *{visibility:hidden}
+.catalog-worlds .world-tile{transition:box-shadow .3s}
+.catalog-worlds:not(.video-wait) .world-tile > *{animation:coverReveal .45s ease both}
+@keyframes coverReveal{from{opacity:0}to{opacity:1}}
+
+/* صفحة غلاف العروض: الفيديو أعلى الصفحة */
+body.cover-mode.offers-cover .cover-stage{display:block}
+.cover-video-banner{position:relative;margin:4px 0 16px;border-radius:24px;overflow:hidden;aspect-ratio:1600/680;background:#f4f6f1;box-shadow:0 12px 30px rgba(16,47,34,.12)}
+.cover-video-banner .cover-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+@media(max-width:760px){.cover-video-banner{border-radius:18px;margin:2px 0 12px}}
+
+/* قسم واحد فقط: بدون شريط الأقسام ولا عنوان القسم */
+body.offers-cover #categories,
+body.offers-cover .category-menu,
+body.offers-cover .heading-navigation,
+body.offers-cover .category-section > :is(h2,.section-heading,.category-heading){display:none!important}
+
+/* بطاقات العروض: صورة + اسم + «اشترِ واحصل» + السعر قبل وبعد (مثل قائمة الإعلان) */
+body.offers-cover .product-grid,body.offers-cover .category-section .product-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr))!important;gap:12px!important}
+body.offers-cover .product-card{
+  display:grid;grid-template-columns:118px minmax(0,1fr);align-items:center;gap:14px;
+  padding:10px 12px 10px 14px;border-radius:22px;background:#fff;
+  border:1px solid rgba(25,68,51,.07);box-shadow:0 8px 22px rgba(25,68,51,.08)
+}
+body.offers-cover .product-card .product-image{width:118px;height:118px;aspect-ratio:1;border-radius:16px;background:#fff;overflow:hidden;margin:0}
+body.offers-cover .product-card .product-image img{width:100%;height:100%;object-fit:contain}
+body.offers-cover .product-card .product-info{padding:0;display:flex;flex-direction:column;gap:6px;min-width:0}
+body.offers-cover .product-card h3{margin:0;font-size:15.5px;line-height:1.5;color:#194433}
+body.offers-cover .product-card .preparation-badge{display:none}
+body.offers-cover .product-card .product-foot{margin-top:2px;display:flex!important;align-items:flex-end;justify-content:space-between;gap:8px}
+body.offers-cover .product-card .sale-price{display:flex;flex-direction:column;align-items:flex-start;gap:0;line-height:1.2}
+body.offers-cover .product-card .sale-price del{order:0;font-size:12px;font-weight:800;color:#8a8f8b;text-decoration:line-through;text-decoration-color:#d62828;text-decoration-thickness:2px}
+body.offers-cover .product-card .sale-price b{order:1;font-size:19px;font-weight:900;color:#1d7a4a}
+body.offers-cover .product-card .sale-price .sale-badge{display:none}
+body.offers-cover .product-card .in-cart{top:6px;right:6px;font-size:10px}
+@media(max-width:760px){
+  body.offers-cover .product-card{grid-template-columns:92px minmax(0,1fr);gap:10px;padding:9px 10px;border-radius:18px}
+  body.offers-cover .product-card .product-image{width:92px;height:92px}
+  body.offers-cover .product-card h3{font-size:14px}
+  body.offers-cover .product-card .sale-price b{font-size:17px}
+}
+
+/* «اشترِ ١ واحصل على ١ مجاناً» */
+.offer-deal{margin:0;font-size:12.5px;font-weight:800;line-height:1.7;color:#2d6a4f}
+.offer-deal b{display:inline-block;margin-inline-start:4px;padding:0 9px;border-radius:8px;background:#d62828;color:#fff;font-weight:900;line-height:1.75}
+small.offer-deal{display:block;font-size:11.5px;margin-top:2px}
+@media(max-width:760px){.offer-deal{font-size:11.5px}}
+
+/* البطاقة المختصرة في الجوال تخفي الوصف؛ سطر العرض لازم يبان دايماً */
+.product-card .product-info p.offer-deal{display:block!important;height:auto!important;overflow:visible!important;color:#2d6a4f!important;font-size:12.5px;line-height:1.7}
+body.offers-cover .product-card .sale-price :is(del,b){white-space:nowrap}
+body.offers-cover .product-card .product-quantity-slot{flex:0 0 auto}
+body.offers-cover .product-card .product-add{min-width:0;width:auto;padding:0 16px;height:38px;font-size:13px;border-radius:12px}
+body.offers-cover .product-card .product-qty{width:108px!important;min-width:0!important;height:38px;grid-template-columns:32px 1fr 32px}
+body.offers-cover .product-card .product-foot{min-width:0}
+body.offers-cover .product-card .product-foot > strong{flex:none;min-width:max-content}
+@media(max-width:760px){.product-card .product-info p.offer-deal{font-size:11.5px}}
+.cart-copy small.offer-deal{font-size:10.5px!important;font-weight:700;line-height:1.6;color:#2d6a4f;margin:1px 0 3px}
+.cart-copy small.offer-deal b{padding:0 6px;border-radius:6px;font-size:10px;line-height:1.7}
