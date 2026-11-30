@@ -39,3 +39,10 @@ html.catalog-booting #headerCoverName:empty{width:120px;height:24px;border-radiu
 html.boot-cover .sk-worlds,html:not(.boot-cover) .sk-chips,html:not(.boot-cover) .sk-products{display:none}
 html.catalog-booting.boot-cover .home-tools,html.catalog-booting.boot-cover .quality-strip-host,html.catalog-booting .seo-content{display:none}
 html:not(.catalog-booting) .sk-worlds,html:not(.catalog-booting) .sk-chips,html:not(.catalog-booting) .sk-products{display:none}
+
+/* شريط «جديدنا»: يظهر في هيكل الرئيسية فقط لو كان ظاهراً آخر مرة (html.sk-new) */
+.sk-arrivals{display:none}
+html.catalog-booting.sk-new:not(.boot-cover) .sk-arrivals{display:flex;gap:8px;overflow:hidden;height:126px;margin:14px 0 12px;padding:10px 12px;box-sizing:border-box;background:#f3f4f0}
+.sk-arrival{flex:0 0 300px;display:flex;align-items:center;gap:10px;padding:8px;border-radius:14px;background:#fff}
+.sk-arrival .sk-img{flex:0 0 88px;width:88px;height:88px;aspect-ratio:auto;border-radius:12px}
+.sk-arrival .sk-line{flex:1}

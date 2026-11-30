@@ -2021,9 +2021,14 @@ function renderNewArrivals() {
   const section = $("#newArrivals");
   if (!section) return;
   const track = $("#newArrivalsTrack");
-  const items = PICKER_MODE || activeCover() || activeProductFilter() ? [] : state.products
+  // الإدارة تقدر تخفي الشريط كله (catalog.newArrivalsEnabled = false).
+  const items = PICKER_MODE || activeCover() || activeProductFilter() || state.newArrivalsEnabled === false ? [] : state.products
     .filter(item => item.isNew === true && isCurrentCatalog(item))
     .sort((a, b) => (Number(a.newOrder) || Infinity) - (Number(b.newOrder) || Infinity));
+  // هيكل التحميل القادم يعرض الشريط أو لا حسب حالته الآن في الرئيسية.
+  if (!PICKER_MODE && !activeCover() && !activeProductFilter() && state.products.length) {
+    try { localStorage.setItem("figsNewArrivalsShown", items.length ? "1" : "0"); } catch { /* بدون تخزين: يبقى الافتراضي */ }
+  }
   section.classList.toggle("hidden", !items.length);
   $("#newArrivalsTitle").textContent = state.lang === "ar" ? "جديدنا" : "What's new";
   const markup = items.map(item => {
@@ -5263,7 +5268,7 @@ function applyCatalog(catalog, cache = true, fromServer = false) {
   }
   const signature = JSON.stringify([
     catalog.version || "", catalog.updatedAt || "",
-    catalog.restaurantEnabled !== false,
+    catalog.restaurantEnabled !== false, catalog.newArrivalsEnabled !== false,
     catalog.appearance || {}, catalog.advertisement || {},
     catalog.headings || [], catalog.productFilters || [], catalog.precautionQuestions || [], catalog.covers || [], catalog.qualityStrip || null,
     catalog.categories.map(category => [category.id, category.catalogType || "bakery", category.active !== false, category.order, category.nameAr, category.nameEn, category.productLayout || ""]),
@@ -5273,6 +5278,7 @@ function applyCatalog(catalog, cache = true, fromServer = false) {
   if (signature === catalogSignature) return true;
   catalogSignature = signature;
   state.precautionQuestions = normalizePrecautionQuestions(catalog.precautionQuestions);
+  state.newArrivalsEnabled = catalog.newArrivalsEnabled !== false;
   const visibleCategories = catalog.categories.filter(category => category.active !== false);
   const visibleCategoryIds = new Set(visibleCategories.map(category => String(category.id)));
   const visibleProducts = catalog.products.filter(item =>
