@@ -53,7 +53,7 @@ jobs:
           AT: ${{ steps.probe.outputs.at }}
         run: |
           TITLE="الموقع لا يفتح"
-          open=$(gh issue list -R "$REPO" --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number // empty')
+          open=$(gh issue list -R "$REPO" --state open --limit 100 --json number,title --jq "[.[] | select(.title == \"$TITLE\")][0].number // empty")
           if [ "$FAILED" = "1" ]; then
             body=$(printf 'وقت الفحص: %s\n\n```\n%s```\n' "$AT" "$REPORT")
             if [ -z "$open" ]; then
