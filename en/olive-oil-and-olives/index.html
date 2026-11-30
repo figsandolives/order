@@ -42,7 +42,7 @@
   <link rel="stylesheet" href="footer.css?v=1">
   <link rel="stylesheet" href="options.css?v=20261120-rich-fill">
   <link rel="stylesheet" href="imagemap.css?v=2">
-  <link rel="stylesheet" href="skeleton.css?v=1">
+  <link rel="stylesheet" href="skeleton.css?v=2">
   <link rel="stylesheet" href="precautions.css?v=4">
   <link rel="stylesheet" href="cart-offer.css?v=9">
   <link rel="stylesheet" href="offers.css?v=4">
@@ -121,6 +121,8 @@
   </header>
   <script>
     // أثناء التحميل: رابط غلاف/قسم/منتج يعرض هيكل صفحة الغلاف، والرئيسية تعرض هيكل الأغلفة.
+    // شريط «جديدنا» في هيكل التحميل: حسب آخر حالة شافها هذا الجهاز (الإدارة تقدر تخفيه).
+    try { if (localStorage.getItem("figsNewArrivalsShown") !== "0") document.documentElement.classList.add("sk-new"); } catch (e) { document.documentElement.classList.add("sk-new"); }
     (function () {
       var path = location.pathname.replace(/^\/(en\/)?/, "").replace(/\/+$/, "");
       if (!path || /^(rest|qr)(\/|$)|\.html?$/i.test(path) || /[?&]picker(=|&|$)/.test(location.search) || window.FO_PICKER === true) return;
@@ -170,6 +172,7 @@
     </section>
     </div>
 
+    <div class="sk-arrivals" aria-hidden="true"><span class="sk-arrival"><i class="sk-img"></i><i class="sk-line w70"></i></span><span class="sk-arrival"><i class="sk-img"></i><i class="sk-line w70"></i></span><span class="sk-arrival"><i class="sk-img"></i><i class="sk-line w70"></i></span><span class="sk-arrival"><i class="sk-img"></i><i class="sk-line w70"></i></span><span class="sk-arrival"><i class="sk-img"></i><i class="sk-line w70"></i></span></div>
     <section class="new-arrivals hidden" id="newArrivals" aria-labelledby="newArrivalsTitle">
       <div class="new-arrivals-heading">
         <h2><svg class="new-arrivals-emblem" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V10M12 16C4 17 3 11 3 7c6 0 9 3 9 9ZM12 12c0-7 4-9 9-9 0 6-3 10-9 9Z"/></svg><span id="newArrivalsTitle">جديدنا</span></h2>
@@ -298,7 +301,7 @@
   <script src="config.js?v=20261006-server-api-v1"></script>
   <script src="coupons.js?v=20261124-offer-local"></script>
   <script src="online-invoice.js?v=20261129-offers"></script>
-  <script src="script.js?v=20261130-innervideo"></script>
+  <script src="script.js?v=20261130-arrivals"></script>
   <script src="cart-offer.js?v=9"></script>
   <script src="assistant.js?v=20261119-menu"></script>
 </body>
