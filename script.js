@@ -1718,6 +1718,8 @@ function normalizeCovers(list) {
     // غلاف فيديو (مثل عروض الجمعة البيضاء): يتكرر بدون توقف، والنص داخل الفيديو نفسه.
     video: String(cover?.video || "").trim(),
     videoPoster: String(cover?.videoPoster || "").trim(),
+    innerVideo: String(cover?.innerVideo || "").trim(),
+    innerVideoPoster: String(cover?.innerVideoPoster || "").trim(),
     isOffers: Array.isArray(cover?.offers) && cover.offers.length > 0,
     productLayout: cover?.productLayout === "list" ? "list" : "grid",
     innerImages: (Array.isArray(cover?.innerImages) ? cover.innerImages : [cover?.innerImage]).map(src => String(src || "").trim()).filter(Boolean),
@@ -1861,8 +1863,11 @@ function coverMosaicMarkup(cover) {
     return `<span class="cover-mosaic-row"><span class="cover-mosaic-track" style="--mosaic-duration:${((150 / speed) * (1 + row * .22)).toFixed(1)}s">${cells}${cells}</span></span>`;
   }).join("")}</span>`;
 }
-function coverVideoMarkup(cover) {
-  return `<video class="cover-video" src="${escapeHtml(cover.video)}"${cover.videoPoster ? ` poster="${escapeHtml(cover.videoPoster)}"` : ""} muted autoplay loop playsinline preload="auto" disablepictureinpicture aria-hidden="true"></video>`;
+// inner = الفيديو داخل صفحة الغلاف (cover.innerVideo، مثل حركة الشعار فقط)، وإلا فيديو الغلاف نفسه.
+function coverVideoMarkup(cover, inner = false) {
+  const src = inner && cover.innerVideo ? cover.innerVideo : cover.video;
+  const poster = inner && cover.innerVideo ? cover.innerVideoPoster : cover.videoPoster;
+  return `<video class="cover-video" src="${escapeHtml(src)}"${poster ? ` poster="${escapeHtml(poster)}"` : ""} muted autoplay loop playsinline preload="auto" disablepictureinpicture aria-hidden="true"></video>`;
 }
 function coverTileMarkup(cover) {
   if (cover.video) return `<a class="world-tile size-${cover.size} is-video" href="${escapeHtml(prettyPath(cover))}" data-cover-open="${escapeHtml(cover.id)}" aria-label="${escapeHtml(coverText(cover, "name"))}">${coverVideoMarkup(cover)}</a>`;
@@ -2122,7 +2127,7 @@ function renderCoverStage() {
   document.body.classList.toggle("offers-cover", Boolean(cover?.isOffers || (cover?.video && cover.items.filter(item => item.type === "category").length === 1)));
   if (stage) {
     // غلاف الفيديو: الفيديو نفسه أعلى صفحة الغلاف (يبقى شغال بدون إعادة تحميل).
-    const banner = cover?.video ? `<div class="cover-video-banner">${coverVideoMarkup(cover)}</div>` : "";
+    const banner = cover?.video || cover?.innerVideo ? `<div class="cover-video-banner">${coverVideoMarkup(cover, true)}</div>` : "";
     if (stage.dataset.markup !== banner) { stage.dataset.markup = banner; stage.innerHTML = banner; stage.querySelector("video")?.play?.()?.catch?.(() => {}); }
   }
   // شريط صور الغلاف (cover.stripImage): صورة مفرغة تتكرر جنب بعضها وتتحرك بدون توقف فوق صفحة الغلاف.
