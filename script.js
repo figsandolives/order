@@ -3639,7 +3639,8 @@ async function renderOrderDetails(orderId, fromSuccess = false) {
         <div class="order-detail-items">${(order.items || []).map((item, index) => `
           <article><i>${index + 1}</i><span><b>${escapeHtml(orderItemName(item))}</b><small>${tr("quantity")}: ${item.quantity} × ${money(item.unitPrice || (item.total / item.quantity))}</small></span><strong>${money(item.total)}</strong></article>`).join("")}</div>
         <div class="order-detail-totals">
-          <span>${tr("productsTotal")} <b>${money(order.subtotal)}</b></span>
+          <span>${tr("productsTotal")} <b>${money(Number(order.subtotal || 0) + (window.OnlineInvoice?.offerSavings?.(order) || []).reduce((sum, entry) => sum + entry.amount, 0))}</b></span>
+          ${(window.OnlineInvoice?.offerSavings?.(order) || []).map(entry => `<span>${escapeHtml(entry.label)}<b>−${money(entry.amount)}</b></span>`).join("")}
           <span>${tr("deliveryFee")} <b>${money(order.deliveryFee)}</b></span>
           ${order.coupon?`<span>${orderDiscountLabel(order)}<b>−${money(order.discount)}</b></span>`:""}
           <strong>${tr("total")} <b>${money(order.total)}</b></strong>
@@ -3712,6 +3713,23 @@ function renderCheckout() {
   else renderConfirmation();
 }
 
+// الصنف بسعره قبل الخصم، والفرق سطر تحت الإجمالي: «خصم الجمعة البيضاء» لعروض الغلاف، و«خصم» لأي منتج بسعر قبل وبعد.
+// فقط المنتجات اللي سعرها ما تغيّره الخيارات (نفس شرط السيرفر).
+function offerItemSaving(item, quantity) {
+  const before = Number(item?.originalPrice) || 0, now = Number(item?.price) || 0;
+  if (productOptions(item)?.priceBased || productSelectionFlow(item)) return 0;
+  return before > now ? Math.round((before - now) * quantity * 1000) / 1000 : 0;
+}
+function cartOfferSavings() {
+  const groups = new Map();
+  cartItems().forEach(({ product: item, quantity }) => {
+    const saving = offerItemSaving(item, quantity);
+    if (!saving) return;
+    const label = state.lang === "ar" ? (item.offer ? `خصم ${String(item.offer.coverNameAr || "العرض").replace(/^عروض\s+/, "")}` : "خصم") : (item.offer ? "White Friday discount" : "Discount");
+    groups.set(label, Math.round(((groups.get(label) || 0) + saving) * 1000) / 1000);
+  });
+  return [...groups].sort((a, b) => (a[0] === "خصم" || a[0] === "Discount") - (b[0] === "خصم" || b[0] === "Discount")).map(([label, amount]) => ({ label, amount }));
+}
 function totalsHtml() {
   return `<div class="totals"><span>${tr("productsTotal")} <b>${money(subtotal())}</b></span>${deliveryFee() ? `<span>${tr("deliveryFee")} <b>${money(deliveryFee())}</b></span>` : ""}<strong>${tr("total")} <b>${money(total())}</b></strong></div>`;
 }
@@ -4286,12 +4304,13 @@ function renderConfirmation() {
       </section>
       <section class="checkout-confirm-totals" aria-label="${state.lang === "ar" ? "ملخص الطلب" : "Order summary"}">
         <button class="checkout-confirm-total-row products-toggle" id="productsToggle" type="button" aria-expanded="false" aria-controls="confirmationProducts"><span><b class="arrow">‹</b> ${state.lang === "ar" ? "تفاصيل الأصناف" : "Order items"} (${cartItems().length})</span></button>
-        <div class="confirmation-products hidden" id="confirmationProducts">${cartItems().map(({ product: item, quantity, options }) => `<div class="confirmation-product"><img src="${escapeHtml(thumbnailUrl(productImages(item)[0]) || "logo.png")}" alt=""><span>${escapeHtml(productName(item))} × ${quantity}</span><b>${money(selectionFlowTotal(item, options, quantity))}</b></div>`).join("")}</div>
-        <div class="checkout-confirm-total-row"><span>${state.lang==='ar'?'الإجمالي':'Total'}</span><strong>${money(subtotal())}</strong></div>
+        <div class="confirmation-products hidden" id="confirmationProducts">${cartItems().map(({ product: item, quantity, options }) => `<div class="confirmation-product"><img src="${escapeHtml(thumbnailUrl(productImages(item)[0]) || "logo.png")}" alt=""><span>${escapeHtml(productName(item))} × ${quantity}</span><b>${money(selectionFlowTotal(item, options, quantity) + offerItemSaving(item, quantity))}</b></div>`).join("")}</div>
+        <div class="checkout-confirm-total-row"><span>${state.lang==='ar'?'الإجمالي':'Total'}</span><strong>${money(subtotal() + cartOfferSavings().reduce((sum, entry) => sum + entry.amount, 0))}</strong></div>
+        ${cartOfferSavings().map(entry => `<div class="checkout-confirm-total-row coupon-saving cart-offer-saving"><span>${escapeHtml(entry.label)}</span><strong>−${money(entry.amount)}</strong></div>`).join("")}
         ${applied?`<div class="checkout-confirm-total-row coupon-saving${applied.coupon.cartOffer?' cart-offer-saving':''}"><span>${applied.coupon.cartOffer?escapeHtml(state.lang==='ar'?applied.coupon.labelAr:applied.coupon.labelEn):`${state.lang==='ar'?'خصم الكوبون':'Coupon discount'} <bdi>${escapeHtml(applied.coupon.code)}</bdi>`}</span><strong>−${money(applied.discount)}</strong></div>`:''}
         ${!applied&&typeof cartOfferPendingRow==="function"?cartOfferPendingRow():''}
         ${state.mode==='delivery'&&!tableReservationActive()?`<div class="checkout-confirm-total-row"><span>${state.lang==='ar'?'رسوم التوصيل':'Delivery fee'}</span><strong>${money(deliveryFee())}</strong></div>`:''}
-        <div class="checkout-confirm-total-row checkout-confirm-final-total"><span>${state.lang==='ar'?'الإجمالي النهائي':'Final total'}</span><strong class="final-amount">${money(total())}${applied?.coupon?.cartOffer?`<s class="before-discount" aria-label="${state.lang==='ar'?'المبلغ قبل الخصم':'Before discount'}">${money(subtotal()+deliveryFee())}</s>`:''}</strong></div>
+        <div class="checkout-confirm-total-row checkout-confirm-final-total"><span>${state.lang==='ar'?'الإجمالي النهائي':'Final total'}</span><strong class="final-amount">${money(total())}${applied?.coupon?.cartOffer||cartOfferSavings().length?`<s class="before-discount" aria-label="${state.lang==='ar'?'المبلغ قبل الخصم':'Before discount'}">${money(subtotal()+deliveryFee()+cartOfferSavings().reduce((sum, entry) => sum + entry.amount, 0))}</s>`:''}</strong></div>
       </section>
       ${activeShare ? "" : (typeof cartOfferCheckoutMarkup === "function" && cartOfferCheckoutMarkup()) || (typeof couponMarkup === "function" ? couponMarkup() : "")}
       <div class="confirmation-sticky-actions">${activeShare ? payShareWaitingMarkup() : `${paymentChoices}<div class="actions"><button class="secondary" id="back2">${tr("back")}</button><button class="primary pay-now" id="finish" aria-label="${tr("payNow")}">${state.paymentMethod ? paymentMark(state.paymentMethod) : ""}<span>${tr("payNow")}</span></button></div>`}</div>
@@ -4823,7 +4842,7 @@ function currentInvoiceModel() {
     scheduledAt: scheduled?.getTime() || null,
     expectedStart: asapWindow?.start.getTime() || null,
     expectedEnd: asapWindow?.end.getTime() || null,
-    items: cartItems().map(({ product: item, quantity, note, options }) => ({ id: String(item.id), nameAr: cartDisplayName(item, options, "ar"), nameEn: cartDisplayName(item, options, "en"), preparation: item.preparation || null, quantity, note, options, unitPrice: unitPrice(item, options), total: unitPrice(item, options) * quantity, ...(item.offer ? { offer: item.offer } : {}) })),
+    items: cartItems().map(({ product: item, quantity, note, options }) => ({ id: String(item.id), nameAr: cartDisplayName(item, options, "ar"), nameEn: cartDisplayName(item, options, "en"), preparation: item.preparation || null, quantity, note, options, unitPrice: unitPrice(item, options), total: unitPrice(item, options) * quantity, ...(offerItemSaving(item, 1) ? { originalUnitPrice: Number(item.originalPrice) } : {}), ...(item.offer ? { offer: { ...item.offer, originalPrice: Number(item.offer.originalPrice) || Number(item.originalPrice) || 0, dealAr: item.description || item.offer.dealAr || "" } } : {}) })),
     subtotal: subtotal(), deliveryFee: deliveryFee(), total: total(), paymentMethod: state.paymentMethod || "knet", status: "paid"
   };
 }
