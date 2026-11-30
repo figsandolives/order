@@ -249,7 +249,7 @@ function cartOfferAfterLogin() {
 async function claimCartOffer(token) {
   setCartOfferPendingToken("");
   let data;
-  try { data = await orderingApi(`/cart-offer/${encodeURIComponent(token)}/claim`, { method: "POST" }, true); }
+  try { data = await orderingApi(`/cart-offer/${encodeURIComponent(token)}/claim?link=1`, { method: "POST" }, true); }
   catch (error) {
     if (/خاص بحساب/.test(error.message || "")) return toast(cartOfferText("هذا الخصم خاص بحساب آخر", "This discount belongs to another account"));
     return toast(error.message || cartOfferText("تعذر فتح رابط الخصم", "Could not open the discount link"));
