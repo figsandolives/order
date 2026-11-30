@@ -1719,6 +1719,7 @@ function normalizeCovers(list) {
     video: String(cover?.video || "").trim(),
     videoPoster: String(cover?.videoPoster || "").trim(),
     innerVideo: String(cover?.innerVideo || "").trim(),
+    glow: cover?.glow === true,
     innerVideoPoster: String(cover?.innerVideoPoster || "").trim(),
     isOffers: Array.isArray(cover?.offers) && cover.offers.length > 0,
     productLayout: cover?.productLayout === "list" ? "list" : "grid",
@@ -1870,9 +1871,9 @@ function coverVideoMarkup(cover, inner = false) {
   return `<video class="cover-video" src="${escapeHtml(src)}"${poster ? ` poster="${escapeHtml(poster)}"` : ""} muted autoplay loop playsinline preload="auto" disablepictureinpicture aria-hidden="true"></video>`;
 }
 function coverTileMarkup(cover) {
-  if (cover.video) return `<a class="world-tile size-${cover.size} is-video" href="${escapeHtml(prettyPath(cover))}" data-cover-open="${escapeHtml(cover.id)}" aria-label="${escapeHtml(coverText(cover, "name"))}">${coverVideoMarkup(cover)}</a>`;
+  if (cover.video) return `<a class="world-tile size-${cover.size} is-video${cover.glow ? " is-glow" : ""}" href="${escapeHtml(prettyPath(cover))}" data-cover-open="${escapeHtml(cover.id)}" aria-label="${escapeHtml(coverText(cover, "name"))}">${coverVideoMarkup(cover)}</a>`;
   const animated = cover.imageMode === "animated";
-  return `<a class="world-tile size-${cover.size}${animated ? " is-animated" : ""}" href="${escapeHtml(prettyPath(cover))}" data-cover-open="${escapeHtml(cover.id)}">
+  return `<a class="world-tile size-${cover.size}${animated ? " is-animated" : ""}${cover.glow ? " is-glow" : ""}" href="${escapeHtml(prettyPath(cover))}" data-cover-open="${escapeHtml(cover.id)}">
     ${animated ? coverMosaicMarkup(cover) : (cover.image ? `<img src="${escapeHtml(cover.image)}" alt="" loading="lazy" decoding="async">` : "")}
     <span class="world-tile-copy"><strong><span style="--name-scale:${cover.nameScale}">${escapeHtml(coverText(cover, "name"))}</span></strong>${coverText(cover, "description") ? `<small>${escapeHtml(coverText(cover, "description"))}</small>` : ""}</span>
     <span class="world-tile-count">${itemsLabel(coverProducts(cover).length)}</span>
