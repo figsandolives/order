@@ -802,7 +802,8 @@ function productSelectionFlow(item) {
     })),
     distributeQuantity: step.distributeQuantity === true
   })).filter(step => step.items.length);
-  return steps.length ? { steps } : null;
+  // fixedPrice: سعر المنتج ثابت والخيارات للاختيار فقط (مثل «عرض الحمص المبرعم»: اختر الأول ثم الثاني).
+  return steps.length ? { steps, fixedPrice: flow.fixedPrice === true } : null;
 }
 
 function optionName(option) {
@@ -846,6 +847,7 @@ function cartDetailOptions(item, options = []) {
 }
 
 function unitPrice(item, selectedOptions = []) {
+  if (productSelectionFlow(item)?.fixedPrice) return Math.max(0, Number(item?.price) || 0);
   const config = productOptions(item);
   if (!config?.priceBased && !productSelectionFlow(item)) return Math.max(0, Number(item?.price) || 0);
   const isSelectionFlow = Boolean(productSelectionFlow(item));
@@ -903,7 +905,7 @@ function selectionFlowTotal(item, selectedOptions = [], quantity = 1) {
 
 function productPriceLabel(item) {
   const config = productOptions(item);
-  if (!config?.priceBased && !productSelectionFlow(item)) return money(item.price);
+  if (!config?.priceBased && (!productSelectionFlow(item) || productSelectionFlow(item).fixedPrice)) return money(item.price);
   return state.lang === "ar" ? "السعر عند الاختيار" : "Price on selection";
 }
 
@@ -913,7 +915,7 @@ function productPriceMarkup(item) {
   if (offerPrice) return offerPrice;
   const current = productPriceLabel(item);
   const original = Number(item?.originalPrice || 0);
-  if (original > Number(item?.price || 0) && !productOptions(item)?.priceBased && !productSelectionFlow(item)) {
+  if (original > Number(item?.price || 0) && !productOptions(item)?.priceBased && (!productSelectionFlow(item) || productSelectionFlow(item).fixedPrice)) {
     const saving = state.lang === "ar" ? `وفّر ${money(original - Number(item.price || 0))}` : `Save ${money(original - Number(item.price || 0))}`;
     return `<span class="sale-price"><del>${money(original)}</del><b>${current}</b><i class="sale-badge">${saving}</i></span>`;
   }
@@ -3717,7 +3719,7 @@ function renderCheckout() {
 // فقط المنتجات اللي سعرها ما تغيّره الخيارات (نفس شرط السيرفر).
 function offerItemSaving(item, quantity) {
   const before = Number(item?.originalPrice) || 0, now = Number(item?.price) || 0;
-  if (productOptions(item)?.priceBased || productSelectionFlow(item)) return 0;
+  if (productOptions(item)?.priceBased || (productSelectionFlow(item) && !productSelectionFlow(item).fixedPrice)) return 0;
   return before > now ? Math.round((before - now) * quantity * 1000) / 1000 : 0;
 }
 function cartOfferSavings() {
