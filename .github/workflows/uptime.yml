@@ -1,0 +1,67 @@
+name: Uptime check
+
+# Every 10 minutes: does the store open, and does the orders server answer?
+# If not (3 tries, 20s apart), open an issue «الموقع لا يفتح» (GitHub notifies the
+# owner); when it works again, the issue is closed with the time it came back.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check store and server
+        id: probe
+        run: |
+          check() {
+            local name="$1" url="$2" expect="$3" out code time
+            for i in 1 2 3; do
+              out=$(curl -s -o /tmp/body -w "%{http_code} %{time_total}" --max-time 20 "$url" || echo "000 20")
+              code=${out%% *}; time=${out##* }
+              if [ "$code" = "200" ] && grep -q "$expect" /tmp/body; then echo "$name OK ${time}s"; return 0; fi
+              sleep 20
+            done
+            echo "$name FAILED (HTTP $code)"; return 1
+          }
+          report=""; failed=0
+          r=$(check "المتجر figsolives.online" "https://figsolives.online/?uptime=$RANDOM" "<html") || failed=1; report="$report$r"$'\n'
+          r=$(check "سيرفر الطلبات" "https://162-35-27-249.sslip.io/platform-api/health" '"ok":true') || failed=1; report="$report$r"$'\n'
+          r=$(check "بيانات المنتجات" "https://162-35-27-249.sslip.io/platform-api/catalog" '"products"') || failed=1; report="$report$r"$'\n'
+          echo "$report"
+          {
+            echo "failed=$failed"
+            echo "report<<EOF"; echo "$report"; echo "EOF"
+            echo "at=$(TZ=Asia/Kuwait date '+%Y-%m-%d %H:%M') (توقيت الكويت)"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Open or close the alert issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          FAILED: ${{ steps.probe.outputs.failed }}
+          REPORT: ${{ steps.probe.outputs.report }}
+          AT: ${{ steps.probe.outputs.at }}
+        run: |
+          TITLE="الموقع لا يفتح"
+          open=$(gh issue list -R "$REPO" --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number // empty')
+          if [ "$FAILED" = "1" ]; then
+            body=$(printf 'وقت الفحص: %s\n\n```\n%s```\n' "$AT" "$REPORT")
+            if [ -z "$open" ]; then
+              gh issue create -R "$REPO" --title "$TITLE" --body "@figsandolives الموقع أو سيرفر الطلبات ما رد بعد ٣ محاولات.
+          $body"
+            else
+              gh issue comment "$open" -R "$REPO" --body "ما زال لا يفتح. $body"
+            fi
+          elif [ -n "$open" ]; then
+            gh issue close "$open" -R "$REPO" --comment "رجع يشتغل: $AT"
+          fi
