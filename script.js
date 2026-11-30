@@ -1624,9 +1624,15 @@ function productQuantityControl(id, quantity, detail = false) {
 
 // «اشترِ ١ واحصل على ١ مجاناً» لعروض الأغلفة، وكلمة «مجاناً» بشارة حمراء.
 function offerDealMarkup(item, tag = "p") {
-  const deal = String(item?.offer?.dealAr || "");
+  const deal = String((item?.offer || tag === "p" ? productDescription(item) : "") || item?.offer?.dealAr || "");
   if (!deal) return "";
   return `<${tag} class="offer-deal">${escapeHtml(deal).replace(/مجاناً|مجانا/, match => `<b>${match}</b>`)}</${tag}>`;
+}
+// شكل المنتجات: «list» كل منتج سطر (مثل العروض)، «grid» المعتاد. القسم يغلب الغلاف.
+function sectionLayout(category) {
+  const own = category?.productLayout;
+  if (own === "list" || own === "grid") return own;
+  return activeCover()?.productLayout === "list" ? "list" : "grid";
 }
 function productCard(item, category) {
   const source = productImages(item)[0] || "logo.png";
@@ -1649,7 +1655,7 @@ function productCard(item, category) {
         ${availabilityText ? "" : (minimumOrderConfig(item.minimumOrder) ? `<div class="minimum-order-badge">${escapeHtml(minimumOrderText(item.minimumOrder))}</div>` : "")}
         ${availabilityText || hasOptionPreparation ? "" : `<span class="preparation-badge" aria-label="${escapeHtml(preparationLabel(item))}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg>${escapeHtml(preparationLabel(item))}</span>`}
         <h3>${escapeHtml(productName(item))}</h3>
-        ${item.offer ? offerDealMarkup(item) : `<p>${escapeHtml(productDescription(item) || item.nameEn || item.name)}</p>`}
+        ${item.offer || sectionLayout(category) === "list" ? offerDealMarkup(item) : `<p>${escapeHtml(productDescription(item) || item.nameEn || item.name)}</p>`}
         <div class="product-foot"><strong>${productPriceMarkup(item)}</strong><div class="product-quantity-slot" data-product-quantity="${escapeHtml(item.id)}">${productQuantityControl(item.id, quantity)}</div></div>
       </div>
     </article>`;
@@ -1713,6 +1719,7 @@ function normalizeCovers(list) {
     video: String(cover?.video || "").trim(),
     videoPoster: String(cover?.videoPoster || "").trim(),
     isOffers: Array.isArray(cover?.offers) && cover.offers.length > 0,
+    productLayout: cover?.productLayout === "list" ? "list" : "grid",
     innerImages: (Array.isArray(cover?.innerImages) ? cover.innerImages : [cover?.innerImage]).map(src => String(src || "").trim()).filter(Boolean),
     imagePages: normalizeImagePages(cover?.imagePages),
     helperProductIds: (Array.isArray(cover?.helperProductIds) ? cover.helperProductIds : []).map(String).slice(0, 3),
@@ -2111,7 +2118,8 @@ function renderCoverStage() {
   document.body.classList.toggle("cover-image-page", Boolean(cover && !cover.filtered && !activeProductFilter() && cover.imagePages.some(page => page.active && page.image && page.regions.length)));
   // صفحة الغلاف تبدأ بالأقسام والمنتجات على طول؛ الهيدر يعرض «رجوع» واسم الغلاف بدل اسم المخبز.
   const stage = $("#coverStage");
-  document.body.classList.toggle("offers-cover", Boolean(cover?.isOffers));
+  // غلاف فيديو بقسم واحد (مثل عروض الجمعة البيضاء): بدون شريط الأقسام ولا عنوان القسم.
+  document.body.classList.toggle("offers-cover", Boolean(cover?.isOffers || (cover?.video && cover.items.filter(item => item.type === "category").length === 1)));
   if (stage) {
     // غلاف الفيديو: الفيديو نفسه أعلى صفحة الغلاف (يبقى شغال بدون إعادة تحميل).
     const banner = cover?.video ? `<div class="cover-video-banner">${coverVideoMarkup(cover)}</div>` : "";
@@ -2309,7 +2317,7 @@ function renderProductSections() {
       if (!matches.length || (activeCover() && !activeFilteredCover() && !entryVisibleHere("category", category.id))) return;
       const sectionImage = String(category.sectionImage || "").trim();
       sections.push(`
-        <section class="category-section" id="category-${encodeURIComponent(category.id)}" data-category-section="${escapeHtml(category.id)}">
+        <section class="category-section${sectionLayout(category) === "list" ? " layout-list" : ""}" id="category-${encodeURIComponent(category.id)}" data-category-section="${escapeHtml(category.id)}">
           ${sectionHeadingMarkup(category, matches)}${restaurantImageNotice(category)}
           ${sectionImage ? `<button type="button" class="category-illustration" data-category-illustration="${escapeHtml(sectionImage)}" aria-label="تكبير الصورة التوضيحية لقسم ${escapeHtml(categoryName(category))}"><img src="${escapeHtml(sectionImage)}" alt="${escapeHtml(categoryName(category))}" loading="lazy"></button>` : ""}
           <div class="product-grid">${matches.map(item => productCard(item, category)).join("")}</div>
@@ -2331,7 +2339,7 @@ function renderProductSections() {
     if (imagePage) return imagePageMarkup(imagePage, category);
     const sectionImage = String(category.sectionImage || "").trim();
     return `
-      <section class="category-section" id="category-${encodeURIComponent(category.id)}" data-category-section="${escapeHtml(category.id)}">
+      <section class="category-section${sectionLayout(category) === "list" ? " layout-list" : ""}" id="category-${encodeURIComponent(category.id)}" data-category-section="${escapeHtml(category.id)}">
         ${sectionHeadingMarkup(category, matches)}${restaurantImageNotice(category)}
         ${sectionImage ? `<button type="button" class="category-illustration" data-category-illustration="${escapeHtml(sectionImage)}" aria-label="تكبير الصورة التوضيحية لقسم ${escapeHtml(categoryName(category))}"><img src="${escapeHtml(sectionImage)}" alt="${escapeHtml(categoryName(category))}" loading="lazy"></button>` : ""}
         <div class="product-grid">${matches.map(item => productCard(item, category)).join("")}</div>
@@ -5253,8 +5261,8 @@ function applyCatalog(catalog, cache = true, fromServer = false) {
     catalog.restaurantEnabled !== false,
     catalog.appearance || {}, catalog.advertisement || {},
     catalog.headings || [], catalog.productFilters || [], catalog.precautionQuestions || [], catalog.covers || [], catalog.qualityStrip || null,
-    catalog.categories.map(category => [category.id, category.catalogType || "bakery", category.active !== false, category.order, category.nameAr, category.nameEn]),
-    catalog.products.map(item => [item.id, item.catalogType || "bakery", item.active !== false, item.availability || null, item.inventory || null, item.originalPrice || 0, item.category, item.order, item.price, item.name, item.nameEn, item.image, item.isNew, item.newOrder, item.options || null, item.preparation || null]),
+    catalog.categories.map(category => [category.id, category.catalogType || "bakery", category.active !== false, category.order, category.nameAr, category.nameEn, category.productLayout || ""]),
+    catalog.products.map(item => [item.id, item.catalogType || "bakery", item.active !== false, item.availability || null, item.inventory || null, item.originalPrice || 0, item.category, item.order, item.price, item.name, item.nameEn, item.image, item.isNew, item.newOrder, item.options || null, item.preparation || null, item.description || "", item.offer || null]),
     catalog.deliveryAreas.map(area => [area.id, area.nameAr || area.name, area.nameEn, area.price, area.order])
   ]);
   if (signature === catalogSignature) return true;
