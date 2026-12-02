@@ -46,7 +46,7 @@
   <link rel="stylesheet" href="precautions.css?v=4">
   <link rel="stylesheet" href="cart-offer.css?v=9">
   <link rel="stylesheet" href="offers.css?v=6">
-  <link rel="stylesheet" href="nutrition-label.css?v=6">
+  <link rel="stylesheet" href="nutrition-label.css?v=7">
   <link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script type="application/ld+json">
   {
@@ -121,6 +121,7 @@
       <div class="legacy-header-hooks" hidden><button class="account-trigger" id="accountButton" aria-label="تسجيل الدخول"><span id="accountButtonLabel">تسجيل الدخول</span></button></div>
     </div>
   </header>
+  <div class="sk-pp" aria-hidden="true"><span class="sk-img a"></span><div class="t"><span class="sk-line w90"></span><span class="sk-line w70"></span><span class="sk-line w30"></span></div><span class="sk-box b"></span><div class="c"><span class="sk-ring"></span><div><span class="sk-line w70"></span><span class="sk-line w40"></span><span class="sk-line w30"></span></div></div><div class="g"><span class="sk-box"></span><span class="sk-box"></span></div><span class="sk-box s"></span></div>
   <script>
     // أثناء التحميل: رابط غلاف/قسم/منتج يعرض هيكل صفحة الغلاف، والرئيسية تعرض هيكل الأغلفة.
     // شريط «جديدنا» في هيكل التحميل: حسب آخر حالة شافها هذا الجهاز (الإدارة تقدر تخفيه).
@@ -129,6 +130,8 @@
       var path = location.pathname.replace(/^\/(en\/)?/, "").replace(/\/+$/, "");
       if (!path || /^(rest|qr)(\/|$)|\.html?$/i.test(path) || /[?&]picker(=|&|$)/.test(location.search) || window.FO_PICKER === true) return;
       document.documentElement.classList.add("boot-cover");
+      var og = document.querySelector('meta[property="og:type"]');
+      if (og && og.content === "product") document.documentElement.classList.add("boot-product");
       document.body.classList.add("cover-mode");
       var title = document.getElementById("headerTitle"), cover = document.getElementById("headerCover");
       if (title) title.classList.add("hidden");
@@ -306,7 +309,7 @@
   <script src="config.js?v=20261006-server-api-v1"></script>
   <script src="coupons.js?v=20261124-offer-local"></script>
   <script src="online-invoice.js?v=20261130-nopack"></script>
-  <script src="nutrition-label.js?v=4"></script>
+  <script src="nutrition-label.js?v=5"></script>
   <script src="script.js?v=20261202-nutrition"></script>
   <script src="cart-offer.js?v=10"></script>
   <script src="assistant.js?v=20261119-menu"></script>
