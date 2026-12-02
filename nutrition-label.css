@@ -1,5 +1,6 @@
 /* صفحة المنتج بالمكونات والقيمة الغذائية — تصميم «ب»: حلقة الطاقة + مجموعات ملونة. شاشة واحدة بدون سكرول. */
 .nfl-mode .product-page-inner{min-height:100%;display:flex;flex-direction:column}
+.nfl-mode .product-back{display:none!important}
 .nfl-mode #productDetail{flex:1;display:flex;flex-direction:column;min-height:0}
 .nfl{--nfl-ink:#14201a;--nfl-mut:#6b736c;--nfl-line:#e7e9e4;--nfl-green:#3f6b2a;--nfl-green2:#e9f0e3;--nfl-red:#c62828;--nfl-red2:#fdeceb;--nfl-amb:#e0a23a;--nfl-amb2:#fbf1dd;--nfl-soft:#f5f6f3;
   font-family:"Readex Pro","Noto Kufi Arabic",system-ui,sans-serif;color:var(--nfl-ink);
