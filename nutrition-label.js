@@ -78,9 +78,32 @@
           <span class="nfl-hint">⤢ ${t.hint}</span>
         </button>
       </div>`;
+    headerBack(item);
     const card = root.querySelector(".nfl-card");
     card.onclick = () => openZoom(d, L, name);
     play(root.querySelector(".nfl"));
+  }
+
+  // زر «رجوع» الأخضر في الهيدر (نفس زر الأغلفة) يقفل صفحة المنتج.
+  function headerBack(item) {
+    const inner = document.querySelector(".site-header .header-inner");
+    if (!inner) return;
+    let box = document.getElementById("nflHeaderBack");
+    if (!box) {
+      box = document.createElement("div");
+      box.className = "header-cover nfl-hback";
+      box.id = "nflHeaderBack";
+      box.innerHTML = `<button type="button" class="cover-back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg><span></span></button><strong></strong>`;
+      const anchor = document.getElementById("headerCover");
+      anchor ? anchor.after(box) : inner.appendChild(box);
+      box.querySelector("button").onclick = () => { if (typeof closeProductPage === "function") closeProductPage(); };
+    }
+    const L = lang();
+    box.querySelector("button span").textContent = L === "ar" ? "رجوع" : "Back";
+    const coverName = document.getElementById("headerCoverName")?.textContent || "";
+    const category = window.state?.categories?.find(c => c.id === item.category);
+    const catName = category && typeof categoryName === "function" ? categoryName(category) : "";
+    box.querySelector("strong").textContent = coverName || catName;
   }
 
   // الموشن: الحلقة ترسم نفسها بالتتابع وهي تلف، الأرقام تعد، والبطاقات تدخل وحدة ورا الثانية.
