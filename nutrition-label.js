@@ -1,38 +1,40 @@
-// صفحة المنتج بالمكونات والمعلومات الغذائية (تجربة على قراقيش الزعتر).
-// المنتجات اللي لها بيانات هنا تنعرض بتصميم الشاشة الواحدة: الصورة + الاسم + المكونات بالأحمر + الملصق الغذائي (يكبر عند الضغط).
+// صفحة المنتج بالمكونات والقيمة الغذائية (تصميم «ب»: حلقة الطاقة + مجموعات ملونة).
+// القيم لكل 100 جم (حجم الحبة يختلف). كل مرة يفتح المنتج: الحلقة ترسم نفسها والأرقام تعد والبطاقات تدخل بالتتابع.
 (function () {
   const DATA = {
     "15538": {
-      serving: { ar: "حبة واحدة (10 جم)", en: "1 piece (10 g)" },
-      unit: { ar: "لكل حبة", en: "per piece" },
-      tags: { ar: ["قمح كامل", "خميرة طبيعية", "محلّى بالتمر"], en: ["Whole wheat", "Natural sourdough", "Date-sweetened"] },
       ingredients: {
         ar: "طحين القمح الكامل، ماء، روب كامل الدسم، زبدة حيوانية، تمر، زعتر، زيت زيتون، ملح، خميرة طبيعية.",
         en: "Whole wheat flour, water, full-fat yogurt, butter, dates, zaatar, olive oil, salt, natural sourdough."
       },
-      allergens: { ar: "القمح (جلوتين)، الحليب", en: "Wheat (gluten), milk" },
-      n: { cal: 46, fat: 2.5, sat: 1, trans: 0, chol: 3.6, na: 19, carb: 5.8, fib: 0.7, sug: 1, pro: 1 }
+      // لكل 100 جم
+      n: { cal: 460, fat: 25, sat: 10, trans: 0, chol: 36, na: 190, carb: 58, fib: 7, sug: 10, pro: 10 }
     }
   };
   const DV = { fat: 78, sat: 20, chol: 300, na: 2300, carb: 275, fib: 28, pro: 50 };
+  const COLORS = { carb: "#3f6b2a", fat: "#e0a23a", pro: "#c62828" };
   const ROWS = [
     ["fat", "الدهون الكلية", "Total fat", "g"], ["sat", "دهون مشبعة", "Saturated fat", "g", 1], ["trans", "دهون متحولة", "Trans fat", "g", 1],
     ["chol", "الكوليسترول", "Cholesterol", "mg"], ["na", "الصوديوم", "Sodium", "mg"], ["carb", "الكربوهيدرات", "Carbohydrates", "g"],
     ["fib", "ألياف غذائية", "Dietary fiber", "g", 1], ["sug", "السكريات", "Sugars", "g", 1], ["pro", "البروتين", "Protein", "g"]
   ];
   const T = {
-    ar: { ing: "المكونات", contains: "يحتوي على:", title: "المعلومات الغذائية", serving: "حجم الحصة:", cal: "السعرات", dvNote: "٪ من القيمة اليومية على أساس 2000 سعرة", zoom: "اضغط للتكبير", dvHead: "٪ القيمة اليومية*", note: "* نسبة ما تقدمه الحصة من الاحتياج اليومي على أساس نظام غذائي من 2000 سعرة.", close: "إغلاق", help: "قرّب بإصبعين أو بعجلة الفأرة، واسحب للتنقل. اضغط مرتين للتكبير.", g: "جم", mg: "ملجم", zin: "تكبير", zout: "تصغير", fit: "ملاءمة" },
-    en: { ing: "Ingredients", contains: "Contains:", title: "Nutrition Facts", serving: "Serving size:", cal: "Calories", dvNote: "% Daily Value based on a 2,000 calorie diet", zoom: "Tap to enlarge", dvHead: "% Daily Value*", note: "* The % Daily Value tells you how much a nutrient in a serving contributes to a 2,000 calorie daily diet.", close: "Close", help: "Pinch or use the mouse wheel to zoom, drag to move. Double-tap to zoom.", g: "g", mg: "mg", zin: "Zoom in", zout: "Zoom out", fit: "Fit" }
+    ar: { ing: "المكونات", title: "القيمة الغذائية", per: "لكل 100 جم", cal: "سعرة", calL: "السعرات", carb: "كربوهيدرات", fat: "دهون", pro: "بروتين", sat: "مشبعة", trans: "متحولة", fib: "ألياف", sug: "سكريات", na: "صوديوم", chol: "كوليسترول", g: "جم", mg: "ملجم", hint: "اضغط لعرض الملصق الكامل", full: "المعلومات الغذائية", dvHead: "٪ القيمة اليومية*", note: "* القيم لكل 100 جم. النسبة من الاحتياج اليومي على أساس نظام غذائي من 2000 سعرة.", close: "إغلاق", help: "قرّب بإصبعين أو بعجلة الفأرة، واسحب للتنقل. اضغط مرتين للتكبير.", zin: "تكبير", zout: "تصغير", fit: "ملاءمة", pct: "٪" },
+    en: { ing: "Ingredients", title: "Nutrition", per: "per 100 g", cal: "kcal", calL: "Calories", carb: "Carbs", fat: "Fat", pro: "Protein", sat: "Saturated", trans: "Trans", fib: "Fiber", sug: "Sugars", na: "Sodium", chol: "Cholesterol", g: "g", mg: "mg", hint: "Tap for the full label", full: "Nutrition Facts", dvHead: "% Daily Value*", note: "* Values per 100 g. % Daily Value based on a 2,000 calorie diet.", close: "Close", help: "Pinch or use the mouse wheel to zoom, drag to move. Double-tap to zoom.", zin: "Zoom in", zout: "Zoom out", fit: "Fit", pct: "%" }
   };
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const lang = () => (window.state && state.lang === "en" ? "en" : "ar");
+  const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const dec = v => (String(v).split(".")[1] || "").length;
+  // رقم يعدّ: data-to (القيمة) + data-d (عدد الخانات العشرية)
+  const num = (v, extra = "") => `<b class="nfl-n" data-to="${v}" data-d="${dec(v)}"${extra}>${v}</b>`;
 
-  function rowsMarkup(d, L) {
-    const t = T[L];
-    return ROWS.map(([k, ar, en, u, sub]) => {
-      const dv = DV[k] ? `${Math.round(d.n[k] / DV[k] * 100)}${L === "ar" ? "٪" : "%"}` : "";
-      return `<div class="nfl-r${sub ? " sub" : ""}"><span><span class="k">${L === "ar" ? ar : en}</span> ${d.n[k]} ${t[u]}</span><span class="dv">${dv}</span></div>`;
-    }).join("");
+  function energy(n) {
+    const kc = { carb: n.carb * 4, fat: n.fat * 9, pro: n.pro * 4 };
+    const total = kc.carb + kc.fat + kc.pro || 1;
+    const p = { carb: Math.round(kc.carb / total * 100), fat: Math.round(kc.fat / total * 100) };
+    p.pro = Math.max(0, 100 - p.carb - p.fat);
+    return p;
   }
 
   function enhance(item) {
@@ -41,33 +43,83 @@
     const d = item && DATA[String(item.id)];
     page?.classList.toggle("nfl-mode", Boolean(d));
     if (!root || !d) return;
-    const L = lang(), t = T[L];
+    const L = lang(), t = T[L], n = d.n, e = energy(n);
     const name = typeof productName === "function" ? productName(item) : item.name;
     const image = (typeof productImages === "function" ? productImages(item)[0] : item.image) || "logo.png";
+    const price = typeof productPriceMarkup === "function" ? productPriceMarkup(item) : "";
     const grid = root.querySelector(".product-detail-grid");
     if (!grid) return;
+    const order = ["carb", "fat", "pro"];
+    let start = 0;
+    const segs = order.map(k => { const s = { k, start, len: e[k] }; start += e[k]; return s; });
     grid.outerHTML = `
-      <div class="nfl">
-        <div class="nfl-top">
-          <figure class="nfl-photo"><img src="${esc(image)}" alt="${esc(name)}"></figure>
-          <div class="nfl-title">
-            <h1>${esc(name)}</h1>
-            <div class="nfl-tags">${d.tags[L].map(tag => `<span>${esc(tag)}</span>`).join("")}</div>
-          </div>
-          <div class="nfl-ingbox">
-            <h2>${t.ing}</h2>
-            <p class="nfl-ing">${esc(d.ingredients[L])}</p>
-            <p class="nfl-allergy">${t.contains} <b>${esc(d.allergens[L])}</b></p>
-          </div>
-        </div>
-        <button type="button" class="nfl-panel" aria-label="${t.title} — ${t.zoom}">
-          <div class="nfl-head"><h2>${t.title}</h2><span>${t.serving} ${esc(d.serving[L])}</span></div>
-          <div class="nfl-cal"><span>${t.cal}</span><b>${d.n.cal}</b><small>${esc(d.unit[L])}</small></div>
-          <div class="nfl-rows">${rowsMarkup(d, L)}</div>
-          <div class="nfl-foot"><span>${t.dvNote}</span><span class="nfl-hint">⤢ ${t.zoom}</span></div>
+      <div class="nfl" dir="${L === "ar" ? "rtl" : "ltr"}">
+        <figure class="nfl-media"><img src="${esc(image)}" alt="${esc(name)}"></figure>
+        <div class="nfl-title"><h1>${esc(name)}</h1><div class="nfl-price">${price}</div></div>
+        <div class="nfl-ing"><h2>${t.ing}</h2><p>${esc(d.ingredients[L])}</p></div>
+        <button type="button" class="nfl-card" aria-label="${t.title} — ${t.hint}">
+          <span class="nfl-ch"><span class="h">${t.title}</span><span class="per">${t.per}</span></span>
+          <span class="nfl-ringrow">
+            <span class="nfl-ring">
+              <span class="glow"></span>
+              <svg viewBox="0 0 36 36" aria-hidden="true">
+                <circle cx="18" cy="18" r="15.9" class="trk"/>
+                ${segs.map(s => `<circle cx="18" cy="18" r="15.9" class="seg" pathLength="100" stroke="${COLORS[s.k]}" data-start="${s.start}" data-len="${s.len}" stroke-dasharray="${Math.max(s.len - 2.2, 0)} 100" stroke-dashoffset="${-(s.start + 1.1)}"/>`).join("")}
+              </svg>
+              <span class="mid">${num(n.cal, ' class="nfl-n big"')}<small>${t.cal}</small></span>
+            </span>
+            <span class="nfl-leg">${order.map((k, i) => `<span class="li" style="--i:${i}"><i style="background:${COLORS[k]}"></i>${t[k]}<span class="v">${num(e[k])}${t.pct}</span></span>`).join("")}</span>
+          </span>
+          <span class="nfl-groups">
+            <span class="gc f" style="--i:0"><span class="gh">${t.fat}<span>${num(n.fat)} ${t.g}</span></span><span class="gs"><span>${t.sat}</span><span>${num(n.sat)} ${t.g}</span></span><span class="gs"><span>${t.trans}</span><span>${num(n.trans)} ${t.g}</span></span></span>
+            <span class="gc c" style="--i:1"><span class="gh">${t.carb}<span>${num(n.carb)} ${t.g}</span></span><span class="gs"><span>${t.fib}</span><span>${num(n.fib)} ${t.g}</span></span><span class="gs"><span>${t.sug}</span><span>${num(n.sug)} ${t.g}</span></span></span>
+            <span class="one" style="--i:2"><span><small>${t.pro}</small><span>${num(n.pro)} ${t.g}</span></span><span><small>${t.na}</small><span>${num(n.na)} ${t.mg}</span></span><span><small>${t.chol}</small><span>${num(n.chol)} ${t.mg}</span></span></span>
+          </span>
+          <span class="nfl-hint">⤢ ${t.hint}</span>
         </button>
       </div>`;
-    root.querySelector(".nfl-panel").onclick = () => openZoom(d, L, name);
+    const card = root.querySelector(".nfl-card");
+    card.onclick = () => openZoom(d, L, name);
+    play(root.querySelector(".nfl"));
+  }
+
+  // الموشن: الحلقة ترسم نفسها بالتتابع وهي تلف، الأرقام تعد، والبطاقات تدخل وحدة ورا الثانية.
+  let raf = 0;
+  function play(box) {
+    cancelAnimationFrame(raf);
+    if (!box || reduced()) { box?.classList.add("nfl-done"); return; }
+    const segs = [...box.querySelectorAll(".seg")];
+    const nums = [...box.querySelectorAll(".nfl-n")];
+    const svg = box.querySelector(".nfl-ring svg");
+    segs.forEach(s => s.setAttribute("stroke-dasharray", "0 100"));
+    nums.forEach(el => { el.textContent = (0).toFixed(Number(el.dataset.d)); });
+    box.classList.remove("nfl-done");
+    box.classList.add("nfl-play");
+    const easeOut = x => 1 - Math.pow(1 - x, 4);
+    const easeBack = x => { const c = 1.4; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+    const t0 = performance.now() + 180;
+    const RING = 1300, COUNT = 1500;
+    const frame = now => {
+      const t = now - t0;
+      if (t < 0) { raf = requestAnimationFrame(frame); return; }
+      segs.forEach((s, i) => {
+        const len = Number(s.dataset.len), st = Number(s.dataset.start);
+        const local = Math.min(Math.max((t - i * 260) / (RING - 2 * 260), 0), 1);
+        const shown = Math.max(len * easeOut(local) - 2.2, 0);
+        s.setAttribute("stroke-dasharray", `${shown} 100`);
+        s.setAttribute("stroke-dashoffset", `${-(st + 1.1)}`);
+      });
+      const r = Math.min(t / RING, 1);
+      svg.style.transform = `rotate(${-90 - 120 * (1 - easeBack(r))}deg)`;
+      nums.forEach((el, i) => {
+        const delay = el.classList.contains("big") ? 0 : 350 + (i % 12) * 45;
+        const p = Math.min(Math.max((t - delay) / COUNT, 0), 1);
+        el.textContent = (Number(el.dataset.to) * easeOut(p)).toFixed(Number(el.dataset.d));
+      });
+      if (t < COUNT + 900) raf = requestAnimationFrame(frame);
+      else { box.classList.add("nfl-done"); svg.style.transform = ""; }
+    };
+    raf = requestAnimationFrame(frame);
   }
 
   // عارض التكبير
@@ -113,22 +165,25 @@
     const up = e => { pts.delete(e.pointerId); if (!pts.size) stage.classList.remove("drag"); };
     stage.addEventListener("pointerup", up); stage.addEventListener("pointercancel", up);
     addEventListener("resize", () => { if (!zv.hidden) fitView(); });
-    // زر الرجوع في المتصفح يقفل التكبير مع الصفحة
     addEventListener("popstate", closeZoom);
   }
 
   function openZoom(d, L, name) {
     if (!zv) buildViewer();
-    const t = T[L];
+    const t = T[L], n = d.n;
     returnFocus = document.activeElement;
     zv.dir = L === "ar" ? "rtl" : "ltr";
-    zv.setAttribute("aria-label", t.title);
+    zv.setAttribute("aria-label", t.full);
     zv.querySelector('[data-z="close"]').textContent = t.close;
     zv.querySelector('[data-z="in"]').setAttribute("aria-label", t.zin);
     zv.querySelector('[data-z="out"]').setAttribute("aria-label", t.zout);
     zv.querySelector('[data-z="fit"]').setAttribute("aria-label", t.fit);
     zv.querySelector(".nfl-zhelp").textContent = t.help;
-    big.innerHTML = `<h2>${t.title}</h2><div class="s">${t.serving} ${esc(d.serving[L])}</div><div class="calrow"><span><b class="lbl">${t.cal}</b><br><small>${esc(d.unit[L])}</small></span><b>${d.n.cal}</b></div><div class="dvh">${t.dvHead}</div>${rowsMarkup(d, L)}<div class="note">${t.note} ${esc(name)}</div>`;
+    const rows = ROWS.map(([k, ar, en, u, sub]) => {
+      const dv = DV[k] ? `${Math.round(n[k] / DV[k] * 100)}${t.pct}` : "";
+      return `<div class="r${sub ? " s" : ""}"><span>${L === "ar" ? ar : en} <b>${n[k]} ${t[u]}</b></span><span>${dv}</span></div>`;
+    }).join("");
+    big.innerHTML = `<h2>${t.full}</h2><div class="sv">${esc(name)} — ${t.per}</div><div class="cl"><span>${t.calL}</span><b>${n.cal}</b></div><div class="dvh">${t.dvHead}</div>${rows}<div class="nt">${t.note}</div>`;
     zv.hidden = false; zv.classList.add("nomo");
     requestAnimationFrame(() => {
       fitView();

@@ -1,82 +1,114 @@
-/* صفحة المنتج بالمكونات والملصق الغذائي — شاشة واحدة بدون سكرول */
+/* صفحة المنتج بالمكونات والقيمة الغذائية — تصميم «ب»: حلقة الطاقة + مجموعات ملونة. شاشة واحدة بدون سكرول. */
 .nfl-mode .product-page-inner{min-height:100%;display:flex;flex-direction:column}
-@media(min-width:761px){.nfl-mode .product-page-inner{padding-top:14px;padding-bottom:104px}.nfl-mode .product-back{padding:7px 16px;top:10px}.nfl .nfl-photo{max-height:32svh}}
 .nfl-mode #productDetail{flex:1;display:flex;flex-direction:column;min-height:0}
-.nfl{--nfl-red:#b3261e;--nfl-ink:#1f2617;flex:1;display:grid;grid-template-rows:auto minmax(0,1fr);gap:clamp(10px,2svh,20px);margin-top:clamp(10px,2svh,22px);min-height:0}
-.nfl-top{display:grid;grid-template-columns:minmax(0,44%) minmax(0,1fr);grid-template-areas:"photo title" "photo ing";grid-template-rows:auto 1fr;column-gap:clamp(14px,3vw,40px);align-items:start}
-.nfl-photo{grid-area:photo;margin:0;aspect-ratio:4/3;max-height:40svh;width:100%;border-radius:22px;overflow:hidden;background:#f0f2ed}
-.nfl-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.nfl{--nfl-ink:#14201a;--nfl-mut:#6b736c;--nfl-line:#e7e9e4;--nfl-green:#3f6b2a;--nfl-green2:#e9f0e3;--nfl-red:#c62828;--nfl-red2:#fdeceb;--nfl-amb:#e0a23a;--nfl-amb2:#fbf1dd;--nfl-soft:#f5f6f3;
+  font-family:"Readex Pro","Noto Kufi Arabic",system-ui,sans-serif;color:var(--nfl-ink);
+  display:grid;grid-template-columns:minmax(0,46%) minmax(0,1fr);grid-template-areas:"media title" "media ing" "media card";grid-template-rows:auto auto minmax(0,1fr);gap:12px clamp(18px,3.5vw,44px);margin-top:16px;flex:1;min-height:0;align-content:start}
+.nfl-media{grid-area:media;margin:0;border-radius:28px;overflow:hidden;background:#f0f2ed;aspect-ratio:1;max-height:calc(100svh - var(--site-header-height,82px) - 190px);align-self:start}
+.nfl-media img{width:100%;height:100%;object-fit:cover;display:block}
 .nfl-title{grid-area:title}
-.nfl-title h1{font-size:clamp(20px,3.2vw,36px);line-height:1.35;margin:0 0 8px;color:var(--dark)}
-.nfl-tags{display:flex;flex-wrap:wrap;gap:5px 6px;margin-bottom:clamp(6px,1.4svh,14px)}
-.nfl-tags span{font-size:12px;font-weight:700;border:1px solid var(--line,#dfe5df);border-radius:999px;padding:2px 10px;color:var(--green)}
-.nfl-ingbox{grid-area:ing}
-.nfl-ingbox h2{font-size:13px;margin:0 0 2px;color:var(--dark)}
-.nfl-ing{margin:0;color:var(--nfl-red)!important;font-weight:800;font-size:clamp(13px,1.9svh,16px);line-height:1.75!important}
-.nfl-allergy{margin:4px 0 0;font-size:12.5px;color:var(--dark)!important;line-height:1.6!important}
-.nfl-allergy b{color:var(--nfl-red)}
-/* الملصق */
-.nfl-panel{all:unset;box-sizing:border-box;cursor:zoom-in;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;border:3px solid var(--nfl-ink);border-radius:8px;background:#fff;color:var(--nfl-ink);padding:clamp(8px,1.5svh,14px) clamp(10px,2vw,18px);column-gap:clamp(12px,3vw,30px);font-size:clamp(12.5px,1.9svh,16px);line-height:1.5;min-height:0;width:100%;-webkit-tap-highlight-color:transparent}
-.nfl-panel:focus-visible{outline:3px solid var(--green);outline-offset:3px}
-.nfl-panel:active{transform:scale(.995)}
-.nfl-head{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-bottom:7px solid var(--nfl-ink);padding-bottom:4px;margin-bottom:4px}
-.nfl-head h2{font-size:clamp(16px,2.5svh,22px);margin:0;font-weight:900}
-.nfl-head span{font-size:.92em}
-.nfl-cal{display:flex;flex-direction:column;justify-content:center;padding-inline-end:clamp(12px,3vw,30px);border-inline-end:2px solid var(--nfl-ink)}
-.nfl-cal span{font-weight:800}
-.nfl-cal b{font-size:clamp(38px,7svh,66px);line-height:1;font-weight:900}
-.nfl-cal small{color:var(--muted);font-size:.85em}
-.nfl-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:column;grid-template-rows:repeat(5,auto);column-gap:clamp(12px,3vw,26px);align-content:space-evenly;min-height:0}
-.nfl-r{display:flex;justify-content:space-between;gap:6px;border-top:1px solid var(--nfl-ink);padding:clamp(2px,.6svh,6px) 0;white-space:nowrap}
-.nfl-r .k{font-weight:800}
-.nfl-r.sub{padding-inline-start:10px}.nfl-r.sub .k{font-weight:500}
-.nfl-r .dv{font-weight:800;min-width:2.4em;text-align:end;font-variant-numeric:tabular-nums}
-.nfl-foot{grid-column:1/-1;display:flex;justify-content:space-between;gap:8px;border-top:4px solid var(--nfl-ink);margin-top:3px;padding-top:3px;font-size:.8em;color:var(--muted)}
-.nfl-hint{color:var(--green);font-weight:800;white-space:nowrap}
+.nfl-title h1{margin:0 0 4px;font:600 clamp(18px,2.4vw,30px)/1.4 "Readex Pro","Noto Kufi Arabic",sans-serif;color:var(--nfl-ink);letter-spacing:-.005em}
+.nfl-price{font-weight:700;font-size:clamp(16px,1.6vw,20px);color:var(--nfl-green)}
+.nfl-price *{font-size:inherit!important;margin:0!important}
+.nfl-ing{grid-area:ing;background:var(--nfl-red2);border-radius:16px;padding:8px 12px}
+.nfl-ing h2{margin:0;font-size:11.5px;font-weight:600;color:var(--nfl-red)}
+.nfl-ing p{margin:1px 0 0!important;font-size:12px;line-height:1.6!important;color:var(--nfl-red)!important;font-weight:500}
+/* بطاقة القيمة الغذائية */
+.nfl-card{all:unset;box-sizing:border-box;grid-area:card;display:flex;flex-direction:column;gap:8px;cursor:zoom-in;font-family:inherit;color:inherit;-webkit-tap-highlight-color:transparent;border-radius:20px;align-self:start;width:100%}
+.nfl-card:focus-visible{outline:3px solid var(--nfl-green);outline-offset:4px}
+.nfl-ch{display:flex;justify-content:space-between;align-items:baseline}
+.nfl-ch .h{font-size:15px;font-weight:600}
+.nfl-ch .per{font-size:11.5px;color:var(--nfl-mut);background:var(--nfl-soft);border-radius:999px;padding:1px 9px}
+.nfl-ringrow{display:flex;gap:16px;align-items:center}
+.nfl-ring{width:92px;height:92px;flex:none;position:relative;display:block}
+.nfl-ring svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible;display:block}
+.nfl-ring .trk{fill:none;stroke:#eef0eb;stroke-width:3.4}
+.nfl-ring .seg{fill:none;stroke-width:3.4;stroke-linecap:round}
+.nfl-ring .mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center;line-height:1.05}
+.nfl-ring .mid .big{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.nfl-ring .mid small{font-size:10.5px;color:var(--nfl-mut)}
+.nfl-ring .glow{position:absolute;inset:6px;border-radius:50%;opacity:0;pointer-events:none;background:radial-gradient(circle,rgba(63,107,42,.22),rgba(63,107,42,0) 70%)}
+.nfl-leg{display:grid;gap:6px;font-size:13px;flex:0 1 210px}
+.nfl-leg .li{display:flex;align-items:center;gap:8px}
+.nfl-leg i{width:10px;height:10px;border-radius:3px;flex:none}
+.nfl-leg .v{margin-inline-start:auto;color:var(--nfl-mut);font-size:12px;font-variant-numeric:tabular-nums}
+.nfl-leg .v b{font-weight:500}
+.nfl-groups{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.nfl-groups .gc{border-radius:14px;padding:7px 10px;display:grid;gap:2px}
+.nfl-groups .gc.f{background:var(--nfl-amb2)}
+.nfl-groups .gc.c{background:var(--nfl-green2)}
+.nfl-groups .gh{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12.5px;font-weight:600}
+.nfl-groups .gh>span{font-size:15.5px;white-space:nowrap}
+.nfl-groups .gs{display:flex;justify-content:space-between;gap:6px;font-size:11.5px;color:var(--nfl-mut)}
+.nfl-groups .gs>span:last-child{white-space:nowrap}
+.nfl-groups b{font-weight:inherit;font-variant-numeric:tabular-nums}
+.nfl-groups .one{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--nfl-soft);border-radius:14px;padding:7px 4px}
+.nfl-groups .one>span{display:grid;text-align:center;border-inline-start:1px solid var(--nfl-line)}
+.nfl-groups .one>span:first-child{border:0}
+.nfl-groups .one small{font-size:11px;color:var(--nfl-mut)}
+.nfl-groups .one>span>span{font-size:14px;font-weight:600;white-space:nowrap}
+.nfl-hint{font-size:11.5px;color:var(--nfl-green);font-weight:600;text-align:center}
+/* الموشن عند فتح المنتج */
+.nfl-play .nfl-media img{animation:nfl-photo 1.1s cubic-bezier(.2,.8,.2,1) both}
+.nfl-play .nfl-title,.nfl-play .nfl-ing{animation:nfl-up .6s cubic-bezier(.2,.8,.2,1) both}
+.nfl-play .nfl-ing{animation-delay:.08s}
+.nfl-play .nfl-ch{animation:nfl-up .6s .12s cubic-bezier(.2,.8,.2,1) both}
+.nfl-play .nfl-ring{animation:nfl-pop .9s .1s cubic-bezier(.3,1.5,.5,1) both}
+.nfl-play .nfl-ring .glow{animation:nfl-glow 1.2s 1.25s ease-out both}
+.nfl-play .nfl-ring .mid{animation:nfl-fade .5s .3s both}
+.nfl-play .nfl-leg .li{animation:nfl-side .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.35s + var(--i) * .26s)}
+.nfl-play .nfl-groups>span{animation:nfl-card .7s cubic-bezier(.2,.9,.25,1.15) both;animation-delay:calc(.75s + var(--i) * .14s)}
+.nfl-play .nfl-hint{animation:nfl-fade .6s 1.5s both}
+.nfl-done .nfl-ring .glow{animation:none;opacity:0}
+@keyframes nfl-photo{from{transform:scale(1.12);filter:saturate(.6) brightness(1.08)}to{transform:none;filter:none}}
+@keyframes nfl-up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes nfl-fade{from{opacity:0}to{opacity:1}}
+@keyframes nfl-pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@keyframes nfl-glow{0%{opacity:0;transform:scale(.8)}30%{opacity:1}100%{opacity:0;transform:scale(1.6)}}
+@keyframes nfl-side{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+@keyframes nfl-card{from{opacity:0;transform:translateY(18px) scale(.94)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.nfl *{animation:none!important}}
+/* الكمبيوتر */
+@media(min-width:761px){
+  .nfl-mode .product-page-inner{padding-top:14px;padding-bottom:104px}
+  .nfl-mode .product-back{padding:7px 16px;top:10px}
+  .nfl-ring{width:112px;height:112px}
+  .nfl-ring .mid .big{font-size:30px}
+  .nfl-leg{font-size:14px}
+  .nfl-ing p{font-size:13px}
+}
+/* الهاتف */
 @media(max-width:760px){
   .nfl-mode .product-page-inner{padding-top:8px}
   .nfl-mode .product-back{padding:6px 14px;font-size:13px;top:8px}
-  .nfl{margin-top:8px;gap:8px}
-  .nfl-tags{display:none}
-  .nfl-photo{max-height:none}
-  .nfl-ingbox h2{display:none}
-  .nfl-ing{font-size:13px;line-height:1.6!important}
-  .nfl-allergy{margin-top:2px;font-size:12px}
-  .nfl-head{flex-direction:row!important;align-items:baseline!important;gap:8px!important;border-bottom-width:5px!important;padding-bottom:2px!important;margin-bottom:2px!important}
-  .nfl-head h2{font-size:16px}
-  .nfl-head span{font-size:.85em}
-  .nfl-rows{column-gap:10px}
-  .nfl-r{font-size:.88em;gap:3px;padding:3px 0;white-space:normal;align-items:center;line-height:1.35}
-  .nfl-r>span:first-child{flex:1}
-  .nfl-r .dv{min-width:2em}
-  .nfl-top{grid-template-columns:minmax(0,34%) minmax(0,1fr);grid-template-areas:"photo title" "ing ing";grid-template-rows:auto auto;row-gap:6px;align-items:center}
-  .nfl-photo{aspect-ratio:1;border-radius:16px}
-  .nfl-title h1{font-size:clamp(16px,4.6vw,20px);line-height:1.5;margin:0}
-  .nfl-tags span{font-size:11px;padding:1px 8px}
-  .nfl-panel{grid-template-columns:1fr;grid-template-rows:auto auto minmax(0,1fr) auto;font-size:clamp(11.5px,1.65svh,14px);padding:8px 10px}
-  .nfl-head{flex-direction:column;align-items:flex-start;gap:0;border-bottom-width:6px}
-  .nfl-cal{flex-direction:row;align-items:baseline;gap:10px;border-inline-end:0;border-bottom:4px solid var(--nfl-ink);padding:0 0 3px;margin-bottom:2px}
-  .nfl-cal b{font-size:clamp(30px,5svh,44px)}
-  .nfl-r.sub{padding-inline-start:5px}
-  .nfl-foot{font-size:.76em}
+  .nfl{grid-template-columns:108px minmax(0,1fr);grid-template-areas:"media title" "ing ing" "card card";grid-template-rows:auto auto auto;gap:10px 12px;margin-top:8px}
+  .nfl-media{border-radius:22px;max-height:none;width:108px}
+  .nfl-title{align-self:center}
+  .nfl-title h1{font-size:16px;line-height:1.45}
+  .nfl-price{font-size:16px}
+  .nfl-ring{width:104px;height:104px}
+  .nfl-ring .mid .big{font-size:27px}
+  .nfl-ringrow{gap:22px}
 }
 /* عارض التكبير */
-.nfl-zv{position:fixed;inset:0;z-index:300;background:#fff;display:flex;flex-direction:column;color:#1f2617}
+.nfl-zv{position:fixed;inset:0;z-index:300;background:#fff;display:flex;flex-direction:column;color:#14201a;font-family:"Readex Pro","Noto Kufi Arabic",system-ui,sans-serif}
 .nfl-zv[hidden]{display:none}
-.nfl-zbar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:max(10px,env(safe-area-inset-top,0px)) 16px 10px;border-bottom:1px solid #e4e7dd}
+.nfl-zbar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:max(10px,env(safe-area-inset-top,0px)) 16px 10px;border-bottom:1px solid #e7e9e4}
 .nfl-zbar .g{display:flex;gap:6px}
-.nfl-zb{font:800 18px inherit;font-family:inherit;width:44px;height:44px;border-radius:12px;border:1px solid #dfe5df;background:#fff;color:#1f2617;cursor:pointer}
+.nfl-zb{font:500 18px "Readex Pro",sans-serif;width:44px;height:44px;border-radius:12px;border:1px solid #e7e9e4;background:#fff;color:#14201a;cursor:pointer}
 .nfl-zb.close{width:auto;padding:0 18px;font-size:15px}
-.nfl-stage{flex:1;overflow:hidden;touch-action:none;position:relative;cursor:grab}
+.nfl-stage{flex:1;overflow:hidden;touch-action:none;position:relative;cursor:grab;background:#f5f6f3}
 .nfl-stage.drag{cursor:grabbing}
-.nfl-big{transform-origin:0 0;position:absolute;top:0;left:0;width:min(440px,92vw);background:#fff;border:4px solid #1f2617;padding:14px 16px;font-size:17px;line-height:1.5}
-.nfl-big h2{font-size:32px;line-height:1.2;margin:0;font-weight:900}
-.nfl-big .s{border-bottom:12px solid #1f2617;padding:4px 0 8px}
-.nfl-big .calrow{display:flex;justify-content:space-between;align-items:end;border-bottom:6px solid #1f2617;padding:4px 0}
-.nfl-big .calrow b{font-size:50px;line-height:1;font-weight:900}
-.nfl-big .calrow .lbl{font-size:20px;line-height:1.3}
-.nfl-big .nfl-r{font-size:17px;padding:5px 0}
-.nfl-big .dvh{text-align:end;font-weight:800;font-size:14px;padding:4px 0;border-top:1px solid #1f2617}
-.nfl-big .note{font-size:13px;color:#5d6552;border-top:6px solid #1f2617;margin-top:6px;padding-top:6px}
-.nfl-zhelp{margin:0;text-align:center;color:#5d6552;font-size:13px;padding:8px 16px max(10px,env(safe-area-inset-bottom,0px))}
+.nfl-big{transform-origin:0 0;position:absolute;top:0;left:0;width:min(420px,92vw);background:#fff;border-radius:22px;padding:16px 18px;font-size:15px;line-height:1.5;box-shadow:0 10px 30px -18px rgba(20,32,26,.35)}
+.nfl-big h2{font-size:24px;line-height:1.2;margin:0;font-weight:700}
+.nfl-big .sv{font-size:12.5px;color:#6b736c;padding:2px 0 10px;border-bottom:1px solid #e7e9e4}
+.nfl-big .cl{display:flex;justify-content:space-between;align-items:baseline;padding:8px 0;border-bottom:1px solid #e7e9e4;font-weight:600}
+.nfl-big .cl b{font-size:38px;line-height:1;font-weight:700;color:#3f6b2a}
+.nfl-big .dvh{text-align:end;font-size:12px;color:#6b736c;padding:6px 0 2px}
+.nfl-big .r{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #e7e9e4}
+.nfl-big .r b{font-weight:600}
+.nfl-big .r.s{padding-inline-start:14px;color:#6b736c}
+.nfl-big .r span:last-child{font-weight:600;font-variant-numeric:tabular-nums}
+.nfl-big .nt{font-size:11.5px;color:#6b736c;margin-top:8px}
+.nfl-zhelp{margin:0;text-align:center;color:#6b736c;font-size:13px;padding:8px 16px max(10px,env(safe-area-inset-bottom,0px))}
 @media(prefers-reduced-motion:no-preference){.nfl-zv:not(.nomo) .nfl-big{transition:transform .18s ease-out}}
