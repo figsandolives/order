@@ -191,6 +191,39 @@
     addEventListener("popstate", closeZoom);
   }
 
+  function showViewer(html, L, label, kind) {
+    if (!zv) buildViewer();
+    const t = T[L];
+    returnFocus = document.activeElement;
+    zv.dir = L === "ar" ? "rtl" : "ltr";
+    zv.setAttribute("aria-label", label);
+    zv.querySelector('[data-z="close"]').textContent = t.close;
+    zv.querySelector('[data-z="in"]').setAttribute("aria-label", t.zin);
+    zv.querySelector('[data-z="out"]').setAttribute("aria-label", t.zout);
+    zv.querySelector('[data-z="fit"]').setAttribute("aria-label", t.fit);
+    zv.querySelector(".nfl-zhelp").textContent = t.help;
+    big.className = "nfl-big" + (kind === "img" ? " is-img" : "");
+    big.innerHTML = html;
+    zv.hidden = false; zv.classList.add("nomo");
+    const place = () => requestAnimationFrame(() => {
+      fitView();
+      if (kind !== "img") {
+        const W = stage.clientWidth, w = big.offsetWidth, ws = Math.min((W - 24) / w, 2.2);
+        if (ws > s) { s = ws; x = (W - w * s) / 2; y = 12; apply(); }
+      }
+      requestAnimationFrame(() => zv.classList.remove("nomo"));
+    });
+    const img = big.querySelector("img");
+    if (img && !img.complete) { img.onload = place; img.onerror = place; } else place();
+    zv.querySelector('[data-z="close"]').focus();
+  }
+
+  // صورة المنتج: الضغط عليها يفتحها بالشاشة كاملة مع التكبير.
+  function openImage(src, alt) {
+    const L = lang();
+    showViewer(`<img src="${esc(src)}" alt="${esc(alt || "")}" draggable="false">`, L, alt || "", "img");
+  }
+
   function openZoom(d, L, name) {
     if (!zv) buildViewer();
     const t = T[L], n = d.n;
@@ -206,16 +239,34 @@
       const dv = DV[k] ? `${Math.round(n[k] / DV[k] * 100)}${t.pct}` : "";
       return `<div class="r${sub ? " s" : ""}"><span>${L === "ar" ? ar : en} <b>${n[k]} ${t[u]}</b></span><span>${dv}</span></div>`;
     }).join("");
-    big.innerHTML = `<h2>${t.full}</h2><div class="sv">${esc(name)} — ${t.per}</div><div class="cl"><span>${t.calL}</span><b>${n.cal}</b></div><div class="dvh">${t.dvHead}</div>${rows}<div class="nt">${t.note}</div>`;
-    zv.hidden = false; zv.classList.add("nomo");
-    requestAnimationFrame(() => {
-      fitView();
-      const W = stage.clientWidth, w = big.offsetWidth, ws = Math.min((W - 24) / w, 2.2);
-      if (ws > s) { s = ws; x = (W - w * s) / 2; y = 12; apply(); }
-      requestAnimationFrame(() => zv.classList.remove("nomo"));
-    });
-    zv.querySelector('[data-z="close"]').focus();
+    showViewer(`<h2>${t.full}</h2><div class="sv">${esc(name)} — ${t.per}</div><div class="cl"><span>${t.calL}</span><b>${n.cal}</b></div><div class="dvh">${t.dvHead}</div>${rows}<div class="nt">${t.note}</div>`, L, t.full, "label");
   }
+
+  // كل صفحات المنتجات:
+  // ١) الضغط على صورة المنتج يكبرها.
+  // ٢) السحب داخل صفحة المنتج ما يوصل للصفحة اللي وراها (كان يسوي تحديث للصفحة بالجوال، ويحرك الرئيسية لتحت من غير ما تشوف).
+  function initProductPage() {
+    const page = document.getElementById("productPage");
+    const detail = document.getElementById("productDetail");
+    if (!page || !detail || page.dataset.nflInit) return;
+    page.dataset.nflInit = "1";
+    detail.addEventListener("click", e => {
+      const img = e.target.closest(".nfl-media img, .product-gallery-main img");
+      if (!img) return;
+      e.preventDefault();
+      openImage(img.currentSrc || img.src, img.alt);
+    });
+    let y0 = 0, x0 = 0;
+    page.addEventListener("touchstart", e => { if (e.touches.length === 1) { y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; } }, { passive: true });
+    page.addEventListener("touchmove", e => {
+      if (e.touches.length !== 1 || !e.cancelable) return;
+      const dy = e.touches[0].clientY - y0, dx = e.touches[0].clientX - x0;
+      if (Math.abs(dx) > Math.abs(dy) && e.target.closest(".product-thumbs")) return;
+      const maxScroll = page.scrollHeight - page.clientHeight;
+      if (maxScroll <= 1 || (dy > 0 && page.scrollTop <= 0) || (dy < 0 && page.scrollTop >= maxScroll - 1)) e.preventDefault();
+    }, { passive: false });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initProductPage); else initProductPage();
 
   window.FigsNutrition = { enhance, has: id => Boolean(DATA[String(id)]) };
 })();
