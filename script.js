@@ -732,6 +732,7 @@ const STUFFED_BREAD_SELECTION_FLOW = Object.freeze({
         ["sprouted-falafel", "فلافل مبرعمة", "Sprouted falafel"],
         ["fermented-muhammara", "محمرة مخمرة", "Fermented muhammara"],
         ["purslane", "بربير", "Purslane"],
+        ["sprouted-black-eyed-peas-chard", "لوبيا مبرعمة بالسلق", "Sprouted black-eyed peas with chard"],
         ["organic-plain-eggs", "بيض عضوي سادة", "Organic plain eggs"],
         ["organic-eggs-cheese", "بيض عضوي مع الجبن", "Organic eggs with cheese"],
         ["organic-eggs-spinach", "بيض عضوي مع السبانخ", "Organic eggs with spinach"]
@@ -744,6 +745,19 @@ function isFatayerSelectionProduct(item) {
   const label = `${item?.name || ""} ${item?.nameEn || ""}`;
   return /فطاير|فطائر|fatayer/i.test(label);
 }
+
+// زيادة الدينار في الفطاير واحدة: زعترنا الفاخر وحشوات اللحم تُحسب مرة واحدة
+// مهما اجتمعت (نفس قاعدة السيرفر في domain.js).
+const FATAYER_SHARED_PRICE_GROUPS = new Set(["zaatar-premium", "meat-add-on"]);
+// خطوة التغليف: تظهر فقط لأحجام الـ١٢ حبة (نفس تعريف السيرفر).
+const FATAYER_PACKAGING_STEP = Object.freeze({
+  id: "packaging", titleAr: "اختر التغليف", titleEn: "Choose packaging", required: true, multiple: false,
+  onlyForPieces: 12,
+  items: [
+    { id: "wrap-none", nameAr: "بدون تغليف", nameEn: "Not wrapped", price: 0 },
+    { id: "wrap-each", nameAr: "كل حبة مغلفة", nameEn: "Each piece wrapped", price: 0.5, nameInParentheses: true }
+  ]
+});
 
 // حشوات الفطاير معرفة برمجياً. ننسخ الحشوة الغنية الموجودة حتى ترث سعرها
 // وقواعدها، ولا نُعدّل البيانات الأصلية القادمة من الكتالوج.
@@ -763,12 +777,13 @@ function applyFatayerFillingRules(flow) {
         ...step,
         items: [...items, ...[
           { id: "akkawi-cheese-paprika", nameAr: "جبن عكاوي بالبابريكا", nameEn: "Akkawi cheese with paprika" },
-          { id: "cheddar-cheese", nameAr: "جبن الشيدر", nameEn: "Cheddar cheese" }
+          { id: "cheddar-cheese", nameAr: "جبن الشيدر", nameEn: "Cheddar cheese" },
+          { id: "sprouted-black-eyed-peas-chard", nameAr: "لوبيا مبرعمة بالسلق", nameEn: "Sprouted black-eyed peas with chard" }
         ].filter(extra => !items.some(option => String(option?.id) === extra.id || `${option?.nameAr || ""} ${option?.nameEn || ""}`.toLowerCase() === `${extra.nameAr} ${extra.nameEn}`.toLowerCase())).map(extra => ({
           ...(richTemplate ? { ...richTemplate } : { price: 0, groupAr: "الحشوات الغنية", groupEn: "Rich fillings" }), ...extra
-        }))]
+        }))].map(option => FATAYER_SHARED_PRICE_GROUPS.has(String(option?.priceGroup || "")) ? { ...option, priceGroup: "fatayer-plus-one" } : option)
       };
-    })
+    }).concat(flow.steps.some(step => String(step?.id) === "packaging") ? [] : [FATAYER_PACKAGING_STEP])
   };
 }
 
@@ -784,6 +799,7 @@ function productSelectionFlow(item) {
     multiple: step.multiple === true,
     maxSelections: Math.max(1, Number(step.maxSelections) || 1),
     limitFrom: String(step.limitFrom || ""), quantityEnabled: step.quantityEnabled === true,
+    onlyForPieces: Number(step.onlyForPieces) || 0,
     items: (Array.isArray(step.items) ? step.items : []).filter(option => option && (option.nameAr || option.nameEn)).map(option => ({
       id: String(option.id || option.nameAr || option.nameEn),
       nameAr: String(option.nameAr || option.nameEn || ""), nameEn: String(option.nameEn || option.nameAr || ""),
@@ -796,6 +812,7 @@ function productSelectionFlow(item) {
       groupEn: String(option.groupEn || ""),
       // يُخفى الخيار إذا اختار العميل في خطوة سابقة أحد هذه الخيارات (مثل الزعتر بالنخالة مع عجينة الرز أو اللوز).
       excludeWith: Array.isArray(option.excludeWith) ? option.excludeWith.map(String) : [],
+      nameInParentheses: option.nameInParentheses === true,
       maxFillingSelections: option.maxFillingSelections ?? null,
       pieces: Math.max(1, Number(option.pieces) || 1),
       quantity: Math.max(1, Number(option.quantity) || 1)
@@ -822,6 +839,7 @@ function optionSummary(option) {
 function optionBelongsInName(item, option) {
   // «إظهار الخيار تحت اسم المنتج»: الاسم يبقى كما هو والخيار سطر تفاصيل (مثل حشوات الفطاير).
   if (productOptions(item)?.detailsLine) return false;
+  if (option?.flowStepId === "packaging") return false;
   if (option?.nameSuffix) return true;
   const flowStep = productSelectionFlow(item)?.steps.find(step => step.id === option?.flowStepId);
   if (flowStep) return flowStep.required && !flowStep.multiple;
@@ -835,12 +853,16 @@ function cartDisplayName(item, options = [], language = state.lang) {
     .filter(option => optionBelongsInName(item, option))
     .map(option => language === "ar" ? option.nameAr : (option.nameEn || option.nameAr))
     .filter(Boolean);
-  return [base, ...suffixes].filter(Boolean).join(" ");
+  // «كل حبة مغلفة» بين قوسين بعد الاسم؛ «بدون تغليف» لا يغيّر الاسم.
+  const parentheses = (options || [])
+    .filter(option => option?.flowStepId === "packaging" && option.nameInParentheses)
+    .map(option => `(${language === "ar" ? option.nameAr : (option.nameEn || option.nameAr)})`);
+  return [base, ...parentheses, ...suffixes].filter(Boolean).join(" ");
 }
 
 function cartDetailOptions(item, options = []) {
   const config = productOptions(item);
-  return (options || []).filter(option => !optionBelongsInName(item, option)).map(option => ({
+  return (options || []).filter(option => !optionBelongsInName(item, option) && option?.flowStepId !== "packaging").map(option => ({
     ...option,
     showQuantity: option.showQuantity || config?.optionQuantityEnabled === true
   }));
@@ -925,7 +947,8 @@ function productPriceMarkup(item) {
 function optionPriceMarkup(option) {
   const price = Math.max(0, Number(option?.price) || 0);
   const original = Math.max(0, Number(option?.originalPrice) || 0);
-  if (original <= price) return `<em>${money(price)}</em>`;
+  // السعر صفر لا يُكتب أبداً.
+  if (original <= price) return price > 0 ? `<em>${money(price)}</em>` : "";
   const saving = state.lang === "ar" ? `وفّر ${money(original - price)}` : `Save ${money(original - price)}`;
   return `<em class="option-sale"><del>${money(original)}</del><span class="option-sale-price">${money(price)}</span><span class="option-sale-badge">${saving}</span></em>`;
 }
@@ -2666,6 +2689,8 @@ function autoSelectSingleFilteredFlowSteps() {
   const flow = pendingSelectionFlow;
   while (item && flow?.steps?.[pendingFlowStep]) {
     const step = flow.steps[pendingFlowStep];
+    // خطوة لا تخص الحجم المختار (التغليف لغير أحجام الـ١٢ حبة) تُتخطى بالكامل.
+    if (!flowStepApplies(step)) { pendingFlowStep++; continue; }
     if (!Array.isArray(filterOptionIds(item.id, step.id))) break;
     const choices = visibleFlowItems(item, flow, pendingFlowStep);
     if (choices.length !== 1) break;
@@ -2674,6 +2699,12 @@ function autoSelectSingleFilteredFlowSteps() {
     pendingFlowSelections[step.id] = [{ ...choice, quantity, flowStepId: step.id, isFilling: step.distributeQuantity === true, nameSuffix: step.required !== false }];
     pendingFlowStep++;
   }
+}
+
+function flowStepApplies(step) {
+  if (!step?.onlyForPieces) return true;
+  const size = (pendingFlowSelections.size || [])[0];
+  return Number(size?.pieces) === Number(step.onlyForPieces);
 }
 
 // خيارات الخطوة بعد تطبيق فلتر القسم وقواعد الاستبعاد حسب ما اختاره العميل في الخطوات السابقة.
@@ -2734,32 +2765,44 @@ function renderSelectionFlowStep() {
   const fillingRequirement = flowFillingRequirement(step);
   const selectedFillingQuantity = flowSelectedQuantity(selected);
   const type = step.multiple ? "checkbox" : "radio";
-  const title = state.lang === "ar" ? step.titleAr : step.titleEn;
+  // الحجم يُختار بكمية واحدة فقط (الزيادة من السلة)، فلا نذكر «الكمية» في العنوان.
+  const title = step.id === "size"
+    ? (state.lang === "ar" ? step.titleAr.replace(/\s*والكمية/, "") : step.titleEn.replace(/\s*&\s*quantity/i, ""))
+    : (state.lang === "ar" ? step.titleAr : step.titleEn);
   const hint = fillingRequirement
     ? (state.lang === "ar" ? `وزّع ${new Intl.NumberFormat("ar-KW").format(fillingRequirement)} حبة على الحشوات` : `Distribute ${fillingRequirement} pieces across fillings`)
     : (step.multiple ? (state.lang === "ar" ? `يمكنك اختيار حتى ${new Intl.NumberFormat("ar-KW").format(limit)} خيارات` : `Choose up to ${limit} options`) : "");
-  const isLast = pendingFlowStep === flow.steps.length - 1;
+  const isLast = !flow.steps.slice(pendingFlowStep + 1).some(flowStepApplies);
   const selectedOptions = flow.steps.flatMap(flowStep => pendingFlowSelections[flowStep.id] || []);
   const currentPrice = selectionFlowTotal(item, selectedOptions, selectedFlowQuantity(flow, pendingFlowSelections));
   const listScrollTop = productOptionsPopover.querySelector(".product-options-list")?.scrollTop || 0;
   const fillingStatus = fillingRequirement ? `<div class="filling-progress">${state.lang === "ar" ? "الحشوات المختارة" : "Selected fillings"}: <b class="${selectedFillingQuantity === fillingRequirement ? "complete" : ""}">${new Intl.NumberFormat(state.lang === "ar" ? "ar-KW" : "en").format(selectedFillingQuantity)} / ${new Intl.NumberFormat(state.lang === "ar" ? "ar-KW" : "en").format(fillingRequirement)}</b></div>` : "";
   const previousSurcharge = step.id === "size" ? selectionFlowPreviousSurcharge(flow, pendingFlowStep) : 0;
   let previousGroup = "";
+  const chosenSize = (pendingFlowSelections.size || [])[0];
+  // بعد اختيار حشوة غنية لا تضيف حشوة غنية أخرى شيئاً للسعر، فنخفي «زيادة دينار».
+  const richAlreadyChosen = Boolean(chosenSize) && Number(chosenSize.pieces) > 1 && selected.some(option => Number.isFinite(Number(option.basePriceOverrideBySize?.[chosenSize.id])));
   const optionsMarkup = visibleItems.map(option => {
     const groupTitle = state.lang === "ar" ? option.groupAr : (option.groupEn || option.groupAr);
     const isRichGroup = /غنية|rich/i.test(`${option.groupAr || ""} ${option.groupEn || ""} ${option.priceGroup || ""}`);
-    const richBadge = isRichGroup ? `<span class="rich-extra-badge">${escapeHtml(richFillingExtraText(option))}</span>` : "";
+    const richBadge = isRichGroup && !richAlreadyChosen ? `<span class="rich-extra-badge">${escapeHtml(richFillingExtraText(option))}</span>` : "";
     const groupHeading = groupTitle && groupTitle !== previousGroup
       ? `<h4 class="flow-option-group-title${isRichGroup ? " is-rich" : ""}">${escapeHtml(groupTitle)}${richBadge.includes("></span>") ? "" : richBadge}</h4>`
       : "";
     if (groupTitle) previousGroup = groupTitle;
     const chosen = selected.find(selectedOption => selectedOption.id === option.id);
     const displayedPrice = Math.max(0, Number(option.price) || 0) + previousSurcharge;
-    const showPrice = step.id !== "dough" && displayedPrice > 0;
+    // زيادة الدينار (زعترنا الفاخر/اللحم) تُدفع مرة واحدة في الدزينة: إذا اختار العميل
+    // إحداها نخفي الزيادة من بقية الخيارات لأنها لن تضيف شيئاً.
+    const groupPaidBy = option.priceGroup && Number(chosenSize?.pieces) > 1
+      ? selected.find(selectedOption => selectedOption.priceGroup === option.priceGroup && Number(selectedOption.price) >= Number(option.price))
+      : null;
+    const coveredByGroup = Boolean(groupPaidBy) && groupPaidBy.id !== option.id;
+    const showPrice = step.id !== "dough" && displayedPrice > 0 && !coveredByGroup;
     const perUnitHint = showPrice && option.priceGroup ? `<small class="per-unit-price">${state.lang === "ar" ? "* للكمية الواحدة" : "* per quantity"}</small>` : "";
-    return `${groupHeading}<div class="flow-option-row${isRichGroup ? " is-rich" : ""}"><label class="product-option-choice"><input type="${type}" name="selection-flow-option" value="${escapeHtml(option.id)}" ${chosen ? "checked" : ""}><span><b>${escapeHtml(optionName(option))}</b><small>${escapeHtml(state.lang === "ar" ? option.nameEn : option.nameAr)}</small>${option.preparation ? `<i>◷ ${escapeHtml(preparationLabel(option.preparation))}</i>` : ""}</span>${showPrice ? `<em>+ ${money(displayedPrice)}${perUnitHint}</em>` : ""}${step.quantityEnabled && chosen ? `<div class="flow-choice-quantity-wrap"><small>${state.lang === "ar" ? "الكمية" : "Quantity"}</small><div class="qty flow-choice-quantity"><button type="button" data-flow-quantity="plus" data-flow-option-id="${escapeHtml(option.id)}">+</button><span>${new Intl.NumberFormat(state.lang === "ar" ? "ar-KW" : "en").format(chosen.quantity || 1)}</span><button type="button" data-flow-quantity="minus" data-flow-option-id="${escapeHtml(option.id)}">${chosen.quantity === 1 ? "×" : "−"}</button></div></div>` : ""}</label></div>`;
+    return `${groupHeading}<div class="flow-option-row${isRichGroup ? " is-rich" : ""}"><label class="product-option-choice"><input type="${type}" name="selection-flow-option" value="${escapeHtml(option.id)}" ${chosen ? "checked" : ""}><span><b>${escapeHtml(optionName(option))}</b><small>${escapeHtml(state.lang === "ar" ? option.nameEn : option.nameAr)}</small>${option.preparation ? `<i>◷ ${escapeHtml(preparationLabel(option.preparation))}</i>` : ""}</span>${showPrice ? `<em>+ ${money(displayedPrice)}${perUnitHint}</em>` : ""}${step.quantityEnabled && step.id !== "size" && chosen ? `<div class="flow-choice-quantity-wrap"><small>${state.lang === "ar" ? "الكمية" : "Quantity"}</small><div class="qty flow-choice-quantity"><button type="button" data-flow-quantity="plus" data-flow-option-id="${escapeHtml(option.id)}">+</button><span>${new Intl.NumberFormat(state.lang === "ar" ? "ar-KW" : "en").format(chosen.quantity || 1)}</span><button type="button" data-flow-quantity="minus" data-flow-option-id="${escapeHtml(option.id)}">${chosen.quantity === 1 ? "×" : "−"}</button></div></div>` : ""}</label></div>`;
   }).join("");
-  productOptionsPopover.innerHTML = `<header><div><small>${state.lang === "ar" ? `الخطوة ${new Intl.NumberFormat("ar-KW").format(pendingFlowStep + 1)} من ${new Intl.NumberFormat("ar-KW").format(flow.steps.length)}` : `Step ${pendingFlowStep + 1} of ${flow.steps.length}`}</small><strong>${escapeHtml(productName(item))}</strong></div><button type="button" data-close-options aria-label="${state.lang === "ar" ? "إغلاق" : "Close"}">×</button></header><div class="option-group-title"><strong>${escapeHtml(title)}</strong>${hint ? `<small>${escapeHtml(hint)}</small>` : ""}</div>${fillingStatus}<div class="product-options-list">${optionsMarkup}</div><div class="selection-flow-footer"><div class="selection-price"><span>${state.lang === "ar" ? "السعر الحالي" : "Current price"}</span>${typeof cartOfferCurrentPriceMarkup === "function" ? cartOfferCurrentPriceMarkup(item, currentPrice) : `<b>${money(currentPrice)}</b>`}</div><button type="button" class="primary" data-flow-next ${selected.length ? "" : "disabled"}>${isLast ? (state.lang === "ar" ? "إضافة إلى السلة" : "Add to cart") : (state.lang === "ar" ? "التالي" : "Next")}</button></div>`;
+  productOptionsPopover.innerHTML = `<header><div><small>${state.lang === "ar" ? `الخطوة ${new Intl.NumberFormat("ar-KW").format(flow.steps.slice(0, pendingFlowStep + 1).filter(flowStepApplies).length)} من ${new Intl.NumberFormat("ar-KW").format(flow.steps.filter(flowStepApplies).length)}` : `Step ${flow.steps.slice(0, pendingFlowStep + 1).filter(flowStepApplies).length} of ${flow.steps.filter(flowStepApplies).length}`}</small><strong>${escapeHtml(productName(item))}</strong></div><button type="button" data-close-options aria-label="${state.lang === "ar" ? "إغلاق" : "Close"}">×</button></header><div class="option-group-title"><strong>${escapeHtml(title)}</strong>${hint ? `<small>${escapeHtml(hint)}</small>` : ""}</div>${fillingStatus}<div class="product-options-list">${optionsMarkup}</div><div class="selection-flow-footer"><div class="selection-price"><span>${state.lang === "ar" ? "السعر الحالي" : "Current price"}</span>${typeof cartOfferCurrentPriceMarkup === "function" ? cartOfferCurrentPriceMarkup(item, currentPrice) : `<b>${money(currentPrice)}</b>`}</div><button type="button" class="primary" data-flow-next ${selected.length ? "" : "disabled"}>${isLast ? (state.lang === "ar" ? "إضافة إلى السلة" : "Add to cart") : (state.lang === "ar" ? "التالي" : "Next")}</button></div>`;
   productOptionsPopover.place?.();
   const optionsList = productOptionsPopover.querySelector(".product-options-list");
   if (optionsList) optionsList.scrollTop = listScrollTop;
