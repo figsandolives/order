@@ -27,7 +27,7 @@ body.detail-open:has(#productPage.nfl-mode) .site-header .header-inner{grid-temp
 /* بطاقة القيمة الغذائية */
 .nfl-card{all:unset;box-sizing:border-box;grid-area:card;display:flex;flex-direction:column;gap:8px;cursor:zoom-in;font-family:inherit;color:inherit;-webkit-tap-highlight-color:transparent;border-radius:20px;align-self:start;width:100%}
 .nfl-card:focus-visible{outline:3px solid var(--nfl-green);outline-offset:4px}
-.nfl-ch{display:flex;justify-content:space-between;align-items:baseline}
+.nfl-ch{display:flex;justify-content:flex-start;align-items:center;gap:8px}
 .nfl-ch .h{font-size:15px;font-weight:600}
 .nfl-ch .per{font-size:11.5px;color:var(--nfl-mut);background:var(--nfl-soft);border-radius:999px;padding:1px 9px}
 .nfl-ringrow{display:flex;gap:16px;align-items:center}
