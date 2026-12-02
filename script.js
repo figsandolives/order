@@ -3089,6 +3089,8 @@ function renderProductDetail(id) {
       <div><small>${escapeHtml(productName(item))}</small><strong class="detail-price">${productPriceMarkup(item)}</strong></div>
       <div class="product-quantity-slot" data-product-quantity="${escapeHtml(item.id)}" data-detail-quantity="true">${productQuantityControl(item.id, quantity, true)}</div>
     </div>`;
+  // المكونات والمعلومات الغذائية (nutrition-label.js) للمنتجات اللي لها بيانات.
+  window.FigsNutrition?.enhance(item);
 }
 
 // «خصومات تصفح المنتجات»: نسجّل للعميل المسجّل المنتجات اللي فتحها (مرة كل ١٠ دقائق لنفس المنتج).
