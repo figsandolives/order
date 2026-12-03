@@ -325,6 +325,9 @@ function cartOfferAfterConfirmation() {
       : [cartOfferText("خصم خاص بحسابك على منتجات سلتك، يُستخدم في طلب واحد خلال مدة العرض. رسوم التوصيل غير مشمولة.", "A personal discount on your cart, for one order within the offer time. Delivery fees are excluded.")];
     couponDialog(cartOfferIsDelivery(offer) ? cartOfferText("شروط وأحكام التوصيل المجاني", "Free delivery terms") : cartOfferIsProduct(offer) ? cartOfferText("شروط وأحكام خصم المنتج", "Product discount terms") : cartOfferText("شروط وأحكام خصم السلة", "Cart discount terms"), lines);
   };
+  // توصيل مجاني والطلب استلام، أو خصم منتج والمنتج مو بالسلة: لا خصم، فلا ننتظر السيرفر ولا نعطّل الدفع.
+  if (cartOfferIsDelivery(offer) && state.mode !== "delivery") return;
+  if (cartOfferIsProduct(offer) && !cartItems().some(({ product: item }) => cartOfferProductIds().includes(String(item.id)))) return;
   const current = currentCheckoutCoupon();
   if (current?.coupon?.cartOffer && !current.local) return;
   if (current && !current.local) clearCheckoutCoupon();

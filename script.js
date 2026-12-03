@@ -89,7 +89,7 @@ const translations = {
     order: "طلبك", completeOrder: "إتمام الطلب", review: "المراجعة", deliveryDetails: "تفاصيل العنوان",
     deliveryTime: "وقت التوصيل", pickupTime: "وقت الاستلام", withinTwoHours: "خلال ساعتين", withinTwoHoursHint: "يصلك الطلب في أقرب وقت متاح",
     chooseSpecificTime: "اختيار وقت محدد", chooseSpecificTimeHint: "حدد اليوم والساعة المناسبة لك",
-    notifyWhenReady: "إبلاغي عند اكتمال الطلب", whatsappTimingTitle: "سيتم إبلاغك بوقت التوصيل المستغرق للتحضير.. عن طريق الواتساب", whatsappTimingHint: "في طلبك أصناف تحتاج وقت تحضير أطول من ساعتين", whatsappTimingSummary: "أرجو إبلاغي عن طريق الواتساب بتاريخ ووقت التوصيل المستغرق للتحضير ..", notifyWhenReadyHint: "سيتواصل معك الفرع عندما يصبح الطلب جاهزاً",
+    notifyWhenReady: "إبلاغي عند اكتمال الطلب", whatsappTimingTitle: "سيتم إبلاغك بوقت التوصيل المستغرق للتحضير.. عن طريق الواتساب", whatsappTimingHint: "في طلبك أصناف تحتاج وقت تحضير أطول من ساعتين", whatsappTimingSummary: "أرجو إبلاغي عن طريق الواتساب بتاريخ ووقت التوصيل المستغرق للتحضير ..", notifyWhenReadyHint: "عادة يكون في اليوم التالي",
     chooseArrivalTime: "تحديد وقت الوصول للفرع", chooseArrivalTimeHint: "حدد اليوم والوقت المتوقع لوصولك",
     deliveryDate: "التاريخ", hour: "الساعة", minute: "الدقائق", period: "الفترة",
     morning: "صباحاً", evening: "مساءً", chooseValidTime: "يرجى اختيار تاريخ ووقت قادم",
@@ -156,7 +156,7 @@ const translations = {
     order: "Your order", completeOrder: "Complete order", review: "Review", deliveryDetails: "Address details",
     deliveryTime: "Delivery time", pickupTime: "Pickup time", withinTwoHours: "Within two hours", withinTwoHoursHint: "Your order will arrive as soon as possible",
     chooseSpecificTime: "Choose a specific time", chooseSpecificTimeHint: "Select the day and time that suits you",
-    notifyWhenReady: "Notify me when ready", whatsappTimingTitle: "We will tell you on WhatsApp when your order will be delivered", whatsappTimingHint: "Your order has items that take longer than two hours to prepare", whatsappTimingSummary: "Please tell me on WhatsApp the delivery date and time once preparation is planned", notifyWhenReadyHint: "The branch will contact you when your order is ready",
+    notifyWhenReady: "Notify me when ready", whatsappTimingTitle: "We will tell you on WhatsApp when your order will be delivered", whatsappTimingHint: "Your order has items that take longer than two hours to prepare", whatsappTimingSummary: "Please tell me on WhatsApp the delivery date and time once preparation is planned", notifyWhenReadyHint: "Usually the next day",
     chooseArrivalTime: "Choose branch arrival time", chooseArrivalTimeHint: "Select your expected arrival date and time",
     deliveryDate: "Date", hour: "Hour", minute: "Minutes", period: "Period",
     morning: "AM", evening: "PM", chooseValidTime: "Please choose a future date and time",
@@ -3746,6 +3746,7 @@ function openCheckout() {
   state.name = state.user.name;
   state.phone = state.user.phone;
   state.step = 1;
+  state.confirmProductsOpen = false;
   state.precautionAcks = [];
   loadCheckoutOptions();
   delete $("#checkoutModal").dataset.tableFlow;
@@ -4044,7 +4045,8 @@ function renderDeliveryTime() {
   // أصناف تحضيرها أطول من ساعتين: ما فيه «خلال ساعتين» ولا اختيار وقت، المخبز يبلغ العميل بالواتساب.
   // تنحفظ بنوع «notify» اللي يقبله السيرفر.
   if (state.mode === "delivery" && cartHasLongPreparationItems()) return renderWhatsappDeliveryTime();
-  if (state.mode === "pickup" && state.deliveryTiming === "asap") state.deliveryTiming = "notify";
+  // الاستلام: خيار واحد «إبلاغي عند اكتمال الطلب» بدون تحديد وقت الوصول.
+  if (state.mode === "pickup") state.deliveryTiming = "notify";
   if (state.mode === "delivery" && state.deliveryTiming === "notify") state.deliveryTiming = "asap";
   const asapUnavailable = state.mode === "delivery" && isAsapDeliveryUnavailable();
   if (asapUnavailable && state.deliveryTiming !== "scheduled") {
@@ -4063,12 +4065,12 @@ function renderDeliveryTime() {
   $("#checkoutBody").innerHTML = `
     <section class="delivery-time-panel">
       <button class="time-choice ${specific ? "" : "selected"} ${asapUnavailable ? "disabled" : ""}" id="asapTime" type="button" ${asapUnavailable ? "disabled aria-disabled=\"true\"" : ""}>
-        <span class="radio">${specific ? "" : "✓"}</span><span><strong>${immediateTitle}</strong><small>${immediateHint}</small></span>
+        <span class="radio">${specific ? "" : "✓"}</span><span><strong>${immediateTitle}</strong><small${state.mode === "pickup" ? ' class="pickup-next-day"' : ""}>${immediateHint}</small></span>
       </button>
       ${showLateWarning ? `<p class="time-warning">${tr("lateDeliveryWarning")}</p>` : ""}
-      <button class="time-choice ${specific ? "selected" : ""}" id="scheduledTime" type="button">
+      ${state.mode === "pickup" ? "" : `<button class="time-choice ${specific ? "selected" : ""}" id="scheduledTime" type="button">
         <span class="radio">${specific ? "✓" : ""}</span><span><strong>${scheduledTitle}</strong><small>${scheduledHint}</small></span>
-      </button>
+      </button>`}
       ${state.mode === "pickup" && specific ? `<p class="pickup-hours-warning">${tr("pickupHoursNotice")}</p>` : ""}
       ${specific ? `<div class="time-fields">
         <label class="time-date">${tr("deliveryDate")}<input id="scheduledDate" type="date" min="${dateInputValue()}" value="${escapeHtml(state.scheduledDate)}"></label>
@@ -4079,7 +4081,7 @@ function renderDeliveryTime() {
       <div class="actions"><button class="secondary" id="backTime">${tr("back")}</button><button class="primary" id="confirmTime">${tr("confirmContinue")}</button></div>
     </section>`;
   $("#asapTime").onclick = () => { state.deliveryTiming = immediateTiming; state.paymentRequestId = ""; renderDeliveryTime(); };
-  $("#scheduledTime").onclick = () => {
+  if ($("#scheduledTime")) $("#scheduledTime").onclick = () => {
     ensureFutureScheduledDefault();
     state.deliveryTiming = "scheduled";
     state.paymentRequestId = "";
@@ -4392,8 +4394,8 @@ function renderConfirmation() {
         </div>
       </section>
       <section class="checkout-confirm-totals" aria-label="${state.lang === "ar" ? "ملخص الطلب" : "Order summary"}">
-        <button class="checkout-confirm-total-row products-toggle" id="productsToggle" type="button" aria-expanded="false" aria-controls="confirmationProducts"><span><b class="arrow">‹</b> ${state.lang === "ar" ? "تفاصيل الأصناف" : "Order items"} (${cartItems().length})</span></button>
-        <div class="confirmation-products hidden" id="confirmationProducts">${cartItems().map(({ product: item, quantity, options }) => `<div class="confirmation-product"><img src="${escapeHtml(thumbnailUrl(productImages(item)[0]) || "logo.png")}" alt=""><span>${escapeHtml(productName(item))} × ${quantity}</span><b>${money(selectionFlowTotal(item, options, quantity) + offerItemSaving(item, quantity))}</b></div>`).join("")}</div>
+        <button class="checkout-confirm-total-row products-toggle${state.confirmProductsOpen ? " open" : ""}" id="productsToggle" type="button" aria-expanded="${state.confirmProductsOpen ? "true" : "false"}" aria-controls="confirmationProducts"><span><b class="arrow">‹</b> ${state.lang === "ar" ? "تفاصيل الأصناف" : "Order items"} (${cartItems().length})</span></button>
+        <div class="confirmation-products${state.confirmProductsOpen ? "" : " hidden"}" id="confirmationProducts">${cartItems().map(({ product: item, quantity, options }) => `<div class="confirmation-product"><img src="${escapeHtml(thumbnailUrl(productImages(item)[0]) || "logo.png")}" alt=""><span>${escapeHtml(productName(item))} × ${quantity}</span><b>${money(selectionFlowTotal(item, options, quantity) + offerItemSaving(item, quantity))}</b></div>`).join("")}</div>
         <div class="checkout-confirm-total-row"><span>${state.lang==='ar'?'الإجمالي':'Total'}</span><strong>${money(subtotal() + cartOfferSavings().reduce((sum, entry) => sum + entry.amount, 0))}</strong></div>
         ${cartOfferSavings().map(entry => `<div class="checkout-confirm-total-row coupon-saving cart-offer-saving"><span>${escapeHtml(entry.label)}</span><strong>−${money(entry.amount)}</strong></div>`).join("")}
         ${applied&&!applied.coupon.freeDelivery?`<div class="checkout-confirm-total-row coupon-saving${applied.coupon.cartOffer?' cart-offer-saving':''}"><span>${applied.coupon.cartOffer?escapeHtml(state.lang==='ar'?applied.coupon.labelAr:applied.coupon.labelEn):`${state.lang==='ar'?'خصم الكوبون':'Coupon discount'} <bdi>${escapeHtml(applied.coupon.code)}</bdi>`}</span><strong>−${money(applied.discount)}</strong></div>`:''}
@@ -4408,6 +4410,7 @@ function renderConfirmation() {
   $("#productsToggle").onclick = () => {
     const details = $("#confirmationProducts");
     const open = details.classList.toggle("hidden") === false;
+    state.confirmProductsOpen = open;
     $("#productsToggle").classList.toggle("open", open);
     $("#productsToggle").setAttribute("aria-expanded", String(open));
     $("#productsToggle").setAttribute("aria-label", open ? tr("hideProducts") : tr("showProducts"));
