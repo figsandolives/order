@@ -3893,23 +3893,25 @@ function renderDelivery() {
       <div class="branch-meta"><small>${escapeHtml(branchField(branch, "address"))}</small><small class="branch-phone">${escapeHtml(branch.phone)}</small></div>
     </button>`;
   }).join("")}</div>`;
-  const modeTabs = pickupAvailable ? `<div class="tabs fulfillment-tabs"><button class="${state.mode === "delivery" ? "active" : ""}" id="deliveryTab"><span class="tab-emoji" aria-hidden="true">🚚</span> ${tr("delivery")}</button><button class="${state.mode === "pickup" ? "active" : ""}" id="pickupTab"><span class="tab-emoji" aria-hidden="true">🏪</span> ${state.lang === "ar" ? "استلام من الفرع" : "Branch pickup"}</button></div>` : "";
+  const truckIcon = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h11v9H3zM14 9h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>`;
+  const storeIcon = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v10h16V10M3 6l2-3h14l2 3v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/><path d="M10 20v-5h4v5"/></svg>`;
+  const modeTabs = pickupAvailable ? `<div class="mode-switch ${state.mode === "pickup" ? "is-pickup" : ""}" role="tablist" aria-label="${state.lang === "ar" ? "طريقة التسليم" : "Fulfillment"}"><span class="mode-thumb" aria-hidden="true"></span><button type="button" role="tab" aria-selected="${state.mode === "delivery"}" class="${state.mode === "delivery" ? "active" : ""}" id="deliveryTab">${truckIcon}<span>${tr("delivery")}</span></button><button type="button" role="tab" aria-selected="${state.mode === "pickup"}" class="${state.mode === "pickup" ? "active" : ""}" id="pickupTab">${storeIcon}<span>${state.lang === "ar" ? "استلام" : "Pickup"}</span></button></div>` : "";
   $("#checkoutBody").innerHTML = `
     ${modeTabs}
     ${state.mode === "pickup" ? pickupForm : deliveryForm}
     <div class="actions"><button class="secondary" id="back1">${tr("back")}</button><button class="primary" id="next2">${tr("confirmContinue")}</button></div>`;
-  if ($("#deliveryTab")) $("#deliveryTab").onclick = () => {
-    state.mode = "delivery";
-    if (state.deliveryTiming === "notify") state.deliveryTiming = "asap";
+  // الزر الأخضر ينزلق للخيار الجديد ثم تتبدل المحتويات.
+  const switchMode = mode => {
+    if (state.mode === mode) return;
+    $(".mode-switch")?.classList.toggle("is-pickup", mode === "pickup");
+    state.mode = mode;
+    if (mode === "delivery" && state.deliveryTiming === "notify") state.deliveryTiming = "asap";
+    if (mode === "pickup" && state.deliveryTiming === "asap") state.deliveryTiming = "notify";
     state.paymentRequestId = "";
-    renderDelivery();
+    setTimeout(renderDelivery, 200);
   };
-  if ($("#pickupTab")) $("#pickupTab").onclick = () => {
-    state.mode = "pickup";
-    if (state.deliveryTiming === "asap") state.deliveryTiming = "notify";
-    state.paymentRequestId = "";
-    renderDelivery();
-  };
+  if ($("#deliveryTab")) $("#deliveryTab").onclick = () => switchMode("delivery");
+  if ($("#pickupTab")) $("#pickupTab").onclick = () => switchMode("pickup");
   $("#back1").onclick = () => { state.step = 1; renderCheckout(); };
   $("#checkoutAddAddress")?.addEventListener("click", () => openAccountDrawer("addressForm", { returnToCheckout: true }));
   $$("[data-checkout-address]").forEach(button => button.onclick = () => selectSavedAddress(button.dataset.checkoutAddress));
@@ -4356,36 +4358,55 @@ function deliveryTimeSummaryMarkup(source = state) {
 
 const eyeIcon = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>`;
 
-// «عرض الأصناف»: نافذة فوق صفحة الدفع بشكل فاتورة حرارية (بدون صور): كل صنف بسعره ثم الإجمالي والرسوم.
+// «عرض الأصناف»: نافذة «تفاصيل الطلب» فوق صفحة الدفع بشكل فاتورة (بدون صور).
+const RECEIPT_VISIBLE_ITEMS = 3;
 function openItemsReceipt() {
   const ar = state.lang === "ar";
   const applied = typeof currentCheckoutCoupon === "function" ? currentCheckoutCoupon() : null;
-  const savings = cartOfferSavings();
-  const itemsTotal = subtotal() + savings.reduce((sum, entry) => sum + entry.amount, 0);
-  const lines = cartItems().map(({ product: item, quantity, note, options }) => {
-    const lineTotal = selectionFlowTotal(item, options, quantity) + offerItemSaving(item, quantity);
-    const name = cartDisplayName(item, options, state.lang);
-    return `<li class="receipt-item"><div class="receipt-item-main"><span class="receipt-qty">${quantity}×</span><span class="receipt-name">${escapeHtml(name)}</span><b class="receipt-price">${money(lineTotal)}</b></div>${quantity > 1 ? `<small class="receipt-unit">${money(lineTotal / quantity)} ${ar ? "للواحد" : "each"}</small>` : ""}${note ? `<small class="receipt-note">${escapeHtml(note)}</small>` : ""}</li>`;
-  }).join("");
-  const row = (label, value, cls = "") => `<div class="receipt-row ${cls}"><span>${label}</span><b>${value}</b></div>`;
+  const offerSaved = cartOfferSavings().reduce((sum, entry) => sum + entry.amount, 0);
+  const couponSaved = applied && !applied.coupon.freeDelivery ? Number(applied.discount) || 0 : 0;
+  const deliverySaved = applied?.coupon?.freeDelivery ? deliveryFee() : 0;
+  const saved = Math.round((offerSaved + couponSaved + deliverySaved) * 1000) / 1000;
+  const items = cartItems();
+  const itemMarkup = ({ product: item, quantity, note, options }, index) => {
+    const now = selectionFlowTotal(item, options, quantity);
+    const before = now + offerItemSaving(item, quantity);
+    const details = [...cartDetailOptions(item, options).map(optionSummary), note ? `${ar ? "ملاحظة" : "Note"}: ${note}` : ""].filter(Boolean).join("، ");
+    return `<li class="rc-item${index >= RECEIPT_VISIBLE_ITEMS ? " rc-more hidden" : ""}">
+      <span class="rc-qty">x${quantity}</span>
+      <div class="rc-info"><strong>${escapeHtml(cartDisplayName(item, options, state.lang))}</strong>${details ? `<button type="button" class="rc-details" aria-expanded="false"><span>${escapeHtml(details)}</span><i aria-hidden="true">⌄</i></button>` : ""}</div>
+      <div class="rc-price">${before > now ? `<b class="rc-deal"><span aria-hidden="true">🏷️</span>${money(now)}</b><s>${money(before)}</s>` : `<b>${money(now)}</b>`}</div>
+    </li>`;
+  };
+  const hiddenCount = Math.max(0, items.length - RECEIPT_VISIBLE_ITEMS);
+  const row = (label, value, cls = "") => `<div class="rc-row ${cls}"><span>${label}</span><b>${value}</b></div>`;
   const rows = [
-    row(ar ? "مجموع الأصناف" : "Items total", money(itemsTotal)),
-    ...savings.map(entry => row(escapeHtml(entry.label), `−${money(entry.amount)}`, "saving")),
-    applied && !applied.coupon.freeDelivery ? row(applied.coupon.cartOffer ? escapeHtml(ar ? applied.coupon.labelAr : applied.coupon.labelEn) : `${ar ? "خصم الكوبون" : "Coupon"} <bdi>${escapeHtml(applied.coupon.code)}</bdi>`, `−${money(applied.discount)}`, "saving") : "",
-    state.mode === "delivery" && !tableReservationActive() ? row(ar ? "رسوم التوصيل" : "Delivery fee", applied?.coupon?.freeDelivery ? `<s>${money(deliveryFee())}</s> ${ar ? "مجاناً" : "Free"}` : money(deliveryFee())) : row(ar ? "الاستلام من الفرع" : "Branch pickup", ar ? "بدون رسوم" : "No fee")
+    row(ar ? "الإجمالي الفرعي" : "Subtotal", `${offerSaved ? `<s>${money(subtotal() + offerSaved)}</s>` : ""}${money(subtotal())}`),
+    couponSaved ? row(applied.coupon.cartOffer ? escapeHtml(ar ? applied.coupon.labelAr : applied.coupon.labelEn) : `${ar ? "خصم الكوبون" : "Coupon"} <bdi>${escapeHtml(applied.coupon.code)}</bdi>`, `−${money(couponSaved)}`, "rc-saving") : "",
+    state.mode === "delivery" && !tableReservationActive()
+      ? row(ar ? "رسوم التوصيل" : "Delivery fee", deliverySaved ? `<s>${money(deliveryFee())}</s>${ar ? "مجاناً" : "Free"}` : money(deliveryFee()))
+      : row(ar ? "الاستلام من الفرع" : "Branch pickup", ar ? "بدون رسوم" : "No fee")
   ].join("");
   let dialog = document.getElementById("itemsReceipt");
   if (!dialog) { dialog = document.createElement("dialog"); dialog.id = "itemsReceipt"; dialog.className = "items-receipt"; document.body.append(dialog); }
-  dialog.innerHTML = `<div class="receipt-paper">
-    <header class="receipt-head"><div><small>${ar ? "ملخص الطلب" : "Order summary"}</small><h2>${ar ? "الأصناف المختارة" : "Selected items"}</h2></div><button type="button" class="receipt-close" aria-label="${ar ? "إغلاق" : "Close"}">×</button></header>
-    <div class="receipt-sub"><span>${cartItems().length} ${ar ? "صنف" : "items"}</span><span>${escapeHtml(state.mode === "pickup" ? deliverySummary().split(" — ")[0] : (state.area?.name || ""))}</span></div>
-    <ul class="receipt-items">${lines}</ul>
-    <div class="receipt-totals">${rows}</div>
-    <div class="receipt-final"><span>${ar ? "الإجمالي النهائي" : "Final total"}</span><b>${money(total())}</b></div>
-  </div>
-  <button type="button" class="primary receipt-done">${ar ? "إغلاق" : "Close"}</button>`;
-  dialog.querySelectorAll(".receipt-close,.receipt-done").forEach(button => button.onclick = () => dialog.close());
+  dialog.innerHTML = `<div class="rc-sheet">
+    <header class="rc-head"><h2>${ar ? "تفاصيل الطلب" : "Order details"}</h2><button type="button" class="rc-close" aria-label="${ar ? "إغلاق" : "Close"}">×</button></header>
+    <ul class="rc-items">${items.map(itemMarkup).join("")}</ul>
+    ${hiddenCount ? `<button type="button" class="rc-show-more">${ar ? (hiddenCount === 1 ? "عرض صنف آخر" : hiddenCount === 2 ? "عرض صنفين آخرين" : `عرض ${hiddenCount} أصناف أخرى`) : `Show ${hiddenCount} more`} <i aria-hidden="true">⌄</i></button>` : ""}
+    <section class="rc-bill">
+      ${rows}
+      <div class="rc-total"><span>${ar ? "الإجمالي" : "Total"}</span><b>${money(total())}</b></div>
+      ${saved > 0 ? `<p class="rc-saved">${ar ? "وفّرت" : "You saved"} ${money(saved)}</p>` : ""}
+    </section>
+  </div>`;
+  dialog.querySelector(".rc-close").onclick = () => dialog.close();
   dialog.onclick = event => { if (event.target === dialog) dialog.close(); };
+  dialog.querySelectorAll(".rc-details").forEach(button => button.onclick = () => {
+    const open = button.classList.toggle("open");
+    button.setAttribute("aria-expanded", String(open));
+  });
+  const more = dialog.querySelector(".rc-show-more");
+  if (more) more.onclick = () => { dialog.querySelectorAll(".rc-more").forEach(item => item.classList.remove("hidden")); more.remove(); };
   if (!dialog.open) dialog.showModal();
 }
 
