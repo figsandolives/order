@@ -468,3 +468,7 @@ body.detail-open .category-menu{display:none}
 .mode-switch button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .mode-switch:not(.is-pickup) #deliveryTab,.mode-switch.is-pickup #pickupTab{color:#fff}
 .time-choice small.pickup-next-day{color:#d32f2f;font-weight:700}
+/* إخفاء الوميض الأزرق عند اللمس (أندرويد) وإطار التركيز عند الضغط باللمس/الماوس */
+*{-webkit-tap-highlight-color:transparent}
+button:focus:not(:focus-visible),a:focus:not(:focus-visible),[role=radio]:focus:not(:focus-visible),[role=tab]:focus:not(:focus-visible){outline:none}
+.option:active,.checkout-address:active,.payment-choice:active,.time-choice:active,.mode-switch button:active{transform:scale(.985);transition:transform .08s}
