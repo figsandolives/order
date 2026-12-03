@@ -3595,8 +3595,6 @@ function renderAddressForm(addressId = "") {
         if (areaMenuOpen) {
           picker.querySelector(".area-menu-list .selected")?.scrollIntoView({ block: "nearest" });
           picker.querySelector(".area-menu")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-          // المؤشر داخل خانة البحث على طول، فيكتب العميل اسم منطقته مباشرة.
-          picker.querySelector("#addressAreaSearch")?.focus({ preventScroll: true });
         }
         return;
       }
