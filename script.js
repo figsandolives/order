@@ -4404,7 +4404,7 @@ function renderConfirmation() {
         <div class="checkout-confirm-total-row checkout-confirm-final-total"><span>${state.lang==='ar'?'الإجمالي النهائي':'Final total'}</span><strong class="final-amount">${money(total())}${applied?.coupon?.cartOffer||cartOfferSavings().length?`<s class="before-discount" aria-label="${state.lang==='ar'?'المبلغ قبل الخصم':'Before discount'}">${money(subtotal()+deliveryFee()+cartOfferSavings().reduce((sum, entry) => sum + entry.amount, 0))}</s>`:''}</strong></div>
       </section>
       ${activeShare ? "" : (typeof cartOfferCheckoutMarkup === "function" && cartOfferCheckoutMarkup()) || (typeof couponMarkup === "function" ? couponMarkup() : "")}
-      <div class="confirmation-sticky-actions">${activeShare ? payShareWaitingMarkup() : `${paymentChoices}<div class="actions"><button class="secondary" id="back2">${tr("back")}</button><button class="primary pay-now${state.paymentMethod === "cash" ? " cash-confirm" : ""}" id="finish" aria-label="${state.paymentMethod === "cash" ? confirmCashLabel() : tr("payNow")}">${state.paymentMethod ? paymentMark(state.paymentMethod) : ""}<span>${state.paymentMethod === "cash" ? confirmCashLabel() : tr("payNow")}</span></button></div>`}</div>
+      <div class="confirmation-sticky-actions">${activeShare ? payShareWaitingMarkup() : `${paymentChoices}<div class="actions"><button class="secondary" id="back2">${tr("back")}</button><button class="primary pay-now" id="finish" aria-label="${tr("payNow")}">${state.paymentMethod ? paymentMark(state.paymentMethod) : ""}<span>${tr("payNow")}</span></button></div>`}</div>
     </section>`;
   if (!activeShare && typeof bindCheckoutCoupon === "function") bindCheckoutCoupon();
   $("#productsToggle").onclick = () => {
