@@ -28,7 +28,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261203-cash-btn">
+  <link rel="stylesheet" href="style.css?v=20261203-receipt">
   <link rel="stylesheet" href="online-invoice.css?v=20261203-cash-unpaid">
   <style>.sale-price{display:grid;gap:2px}.sale-price del{color:#c83232;text-decoration-color:#c83232;text-decoration-thickness:2px;font-size:11px;font-weight:800}.sale-price b{color:#1c543e;font-size:15px}.advertisement-modal{z-index:1000!important;display:grid!important;place-items:center!important;padding:28px!important;background:rgba(18,34,27,.12)!important;backdrop-filter:blur(4px)!important;overscroll-behavior:contain}.advertisement-modal.hidden{display:none!important}.promotion-frame{display:block!important;position:relative!important;width:min(86vw,540px)!important;max-height:calc(100dvh - 56px)!important;background:#fff!important;border:7px solid #fff!important;border-radius:28px!important;overflow:hidden!important;box-shadow:0 28px 90px #0008,0 0 0 1px #dca83e80!important}.promotion-frame.size-portrait{width:min(75vw,420px)!important}.promotion-frame.size-landscape{width:min(92vw,720px)!important}.promotion-frame img{display:block!important;width:100%!important;max-height:calc(100dvh - 70px)!important;object-fit:contain!important;border-radius:20px!important}.advertisement-close{position:absolute;top:12px;left:12px;width:40px;height:40px;border:2px solid #fff;border-radius:50%;background:#ffffffed;color:#123d2c;font-size:30px;line-height:1;z-index:5;box-shadow:0 5px 16px #0004}.advertisement-close:hover{background:#fff;transform:scale(1.06)}body:has(#advertisementModal:not(.hidden)){overflow:hidden!important;touch-action:none}@media(max-width:760px){.advertisement-modal{padding:18px!important;place-items:center!important}.promotion-frame,.promotion-frame.size-portrait,.promotion-frame.size-landscape{width:min(88vw,430px)!important;max-height:calc(100dvh - 36px)!important;border-width:5px!important;border-radius:24px!important}.promotion-frame img{max-height:calc(100dvh - 46px)!important;border-radius:18px!important}.advertisement-close{top:9px;left:9px;width:38px;height:38px}}</style>
   <link rel="stylesheet" href="coupons.css?v=20261122-4">
@@ -270,7 +270,7 @@
       <div class="checkout-head"><div><span class="kicker">طلبك</span><h2 id="checkoutTitle">إتمام الطلب</h2></div><button id="closeCheckout">×</button></div>
       <div class="steps" id="steps">
         <div data-step="1"><i><svg viewBox="0 0 24 24"><path d="M4 5h2l1.3 9h9.6l1.4-6.5H7M9 19h.01M17 19h.01"/></svg></i><span>المراجعة</span></div>
-        <div data-step="2"><i><svg viewBox="0 0 24 24"><path d="M12 21s6-5.3 6-11a6 6 0 1 0-12 0c0 5.7 6 11 6 11Zm0-8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/></svg></i><span>تفاصيل العنوان</span></div>
+        <div data-step="2"><i><svg viewBox="0 0 24 24"><path d="M12 21s6-5.3 6-11a6 6 0 1 0-12 0c0 5.7 6 11 6 11Zm0-8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/></svg></i><span>تفاصيل التسليم</span></div>
         <div data-step="3"><i><svg viewBox="0 0 24 24"><path d="M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z"/></svg></i><span>وقت التوصيل</span></div>
         <div data-step="4"><i><svg viewBox="0 0 24 24"><path d="M3 7.5h18v11H3v-11Zm0 4h18M7 15.5h3"/></svg></i><span>تأكيد ودفع</span></div>
       </div>
@@ -313,7 +313,7 @@
   <script src="coupons.js?v=20261124-offer-local"></script>
   <script src="online-invoice.js?v=20261203-cash-unpaid"></script>
   <script src="nutrition-label.js?v=5"></script>
-  <script src="script.js?v=20261203-cash-btn"></script>
+  <script src="script.js?v=20261203-receipt"></script>
   <script src="cart-offer.js?v=20261203-pickup-fix"></script>
   <script src="assistant.js?v=20261119-menu"></script>
 </body>
