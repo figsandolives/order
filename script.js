@@ -3640,7 +3640,7 @@ function renderOrders({ refresh = true } = {}) {
   $("#accountContent").innerHTML = `${drawerPageHeader(tr("myOrders"))}
     ${orders.length ? `<div class="order-list">${orders.map(order => `
       <article class="order-card">
-        <div class="order-card-head"><div><strong class="order-number">${escapeHtml(order.orderId)}</strong><p>${escapeHtml(trLocaleDate(order.createdAt))}</p></div><span class="paid-badge">${tr("paid")}</span></div>
+        <div class="order-card-head"><div><strong class="order-number">${escapeHtml(order.orderId)}</strong><p>${escapeHtml(trLocaleDate(order.createdAt))}</p></div>${paidBadgeMarkup(order)}</div>
         <div class="order-total"><span>${tr("total")}</span><b>${money(order.total)}</b></div>
         <button class="primary" data-order-details="${escapeHtml(order.orderId)}">${tr("viewOrderDetails")}</button>
       </article>`).join("")}</div>` : `<div class="empty-state">${accountIcons.order}<h3>${tr("ordersEmpty")}</h3></div>`}`;
@@ -3672,7 +3672,7 @@ async function renderOrderDetails(orderId, fromSuccess = false) {
     <section class="order-detail">
       <div class="order-detail-hero">
         <div class="order-detail-brand"><img src="logo.png" alt=""><div><small>${tr("orderNumber")}</small><strong>${escapeHtml(order.orderId)}</strong><p>${escapeHtml(trLocaleDate(order.createdAt))}</p></div></div>
-        <span class="paid-badge">${tr("paid")}</span>
+        ${paidBadgeMarkup(order)}
       </div>
       <div class="detail-section-title"><span class="detail-title-icon">${accountIcons.info}</span><div><small>${tr("customer")}</small><b>${tr("deliveryDetails")}</b></div></div>
       <div class="order-detail-grid">
@@ -3710,6 +3710,31 @@ async function renderOrderDetails(orderId, fromSuccess = false) {
   prepareInvoiceFile(order, downloadButton);
 }
 
+// الدفع كاش والاستلام من الفرع: السيرفر يحدد لمن تظهر (حالياً رقم التجربة فقط).
+let checkoutOptions = { cash: false, pickup: false, branches: [] };
+let checkoutOptionsPhone = "";
+async function loadCheckoutOptions() {
+  const phone = normalizePhone(state.user?.phone);
+  if (phone.length !== 8 || PICKER_MODE) return;
+  if (checkoutOptionsPhone === phone) return;
+  try {
+    const data = await orderingApi("/checkout/options", { method: "GET" }, true);
+    checkoutOptions = { cash: data.cash === true, pickup: data.pickup === true, branches: Array.isArray(data.branches) ? data.branches : [] };
+    checkoutOptionsPhone = phone;
+    const modal = $("#checkoutModal");
+    if (modal && !modal.classList.contains("hidden") && !$("#steps").classList.contains("hidden") && [2, 4].includes(state.step)) renderCheckout();
+  } catch { /* بدون الخيارات الإضافية: توصيل ودفع إلكتروني كالمعتاد */ }
+}
+function pickupBranches() {
+  return branches.filter(branch => checkoutOptions.branches.includes(branch.id));
+}
+function forceDeliveryIfNoPickup() {
+  if (state.mode !== "delivery" && !(checkoutOptions.pickup && pickupBranches().length && !tableReservationActive())) {
+    state.mode = "delivery"; state.branch = "";
+    if (state.deliveryTiming === "notify" && !cartHasLongPreparationItems()) state.deliveryTiming = "asap";
+  }
+}
+
 function openCheckout() {
   if (!cartCount()) {
     toast(state.lang === "ar" ? "أضف منتجاً إلى السلة أولاً" : "Add a product to your cart first");
@@ -3722,6 +3747,7 @@ function openCheckout() {
   state.phone = state.user.phone;
   state.step = 1;
   state.precautionAcks = [];
+  loadCheckoutOptions();
   delete $("#checkoutModal").dataset.tableFlow;
   $("#closeCheckout").textContent = "×";
   $("#closeCheckout").classList.remove("table-back-button");
@@ -3746,8 +3772,8 @@ function setSteps() {
 }
 
 function renderCheckout() {
-  // توصيل بس: أي حالة استلام قديمة (من جلسة سابقة) ترجع توصيل قبل ما تنرسم الخطوات.
-  if (state.mode !== "delivery") { state.mode = "delivery"; state.branch = ""; if (state.deliveryTiming === "notify" && !cartHasLongPreparationItems()) state.deliveryTiming = "asap"; }
+  // الاستلام من الفرع يظهر فقط لمن يسمح له السيرفر؛ غيرهم يرجع توصيل.
+  forceDeliveryIfNoPickup();
   setSteps();
   $("#checkoutTitle").textContent = state.step === 3
     ? (state.mode === "pickup" ? tr("pickupTime") : tr("deliveryTime"))
@@ -3842,9 +3868,9 @@ function selectSavedAddress(addressId) {
 }
 
 function renderDelivery() {
-  // الموقع صار توصيل بس: العميل يختار عنوان التوصيل على طول (بدون خيار الاستلام).
-  if (state.mode !== "delivery") { state.mode = "delivery"; state.branch = ""; if (state.deliveryTiming === "notify" && !cartHasLongPreparationItems()) state.deliveryTiming = "asap"; }
-  if (state.mode === "pickup" && !branches.some(branch => branch.id === state.branch)) state.branch = "";
+  forceDeliveryIfNoPickup();
+  const pickupAvailable = checkoutOptions.pickup && pickupBranches().length > 0 && !tableReservationActive();
+  if (state.mode === "pickup" && !pickupBranches().some(branch => branch.id === state.branch)) state.branch = "";
   const restaurantPickup = state.mode === "pickup" && cartHasRestaurantItems();
   if (restaurantPickup && state.branch !== "abu") state.branch = "";
   if (state.mode === "delivery") ensureCheckoutAddress();
@@ -3855,7 +3881,7 @@ function renderDelivery() {
         <span class="radio">${state.addressId === address.id ? "✓" : ""}</span><div><strong>${escapeHtml(address.areaName)} — ${money(address.price)}</strong><small>${escapeHtml(address.details)}</small></div>
       </button>`).join("")}</div><button class="add-address-button" id="checkoutAddAddress">＋ ${tr("addAddress")}</button>` :
     `<div class="empty-state">${accountIcons.address}<h3>${tr("noAddedAddresses")}</h3><button class="primary" id="checkoutAddAddress">＋ ${tr("addAddress")}</button></div>`;
-  const pickupForm = `${restaurantPickup ? `<p class="pickup-restaurant-notice" role="alert">أصناف المطعم يتم استلامها من فرع أبو الحصانية فقط</p>` : ""}<div class="branches">${branches.map(branch => {
+  const pickupForm = `${restaurantPickup ? `<p class="pickup-restaurant-notice" role="alert">أصناف المطعم يتم استلامها من فرع أبو الحصانية فقط</p>` : ""}<div class="branches">${pickupBranches().map(branch => {
     const unavailable = restaurantPickup && branch.id !== "abu";
     return `
     <button class="option branch-option ${state.branch === branch.id ? "selected" : ""} ${unavailable ? "unavailable" : ""}" data-branch="${branch.id}" aria-disabled="${unavailable}">
@@ -3864,8 +3890,10 @@ function renderDelivery() {
       <div class="branch-meta"><small>${escapeHtml(branchField(branch, "address"))}</small><small class="branch-phone">${escapeHtml(branch.phone)}</small></div>
     </button>`;
   }).join("")}</div>`;
+  const modeTabs = pickupAvailable ? `<div class="tabs fulfillment-tabs"><button class="${state.mode === "delivery" ? "active" : ""}" id="deliveryTab"><span class="tab-emoji" aria-hidden="true">🚚</span> ${tr("delivery")}</button><button class="${state.mode === "pickup" ? "active" : ""}" id="pickupTab"><span class="tab-emoji" aria-hidden="true">🏪</span> ${state.lang === "ar" ? "استلام من الفرع" : "Branch pickup"}</button></div>` : "";
   $("#checkoutBody").innerHTML = `
-    ${deliveryForm}
+    ${modeTabs}
+    ${state.mode === "pickup" ? pickupForm : deliveryForm}
     <div class="actions"><button class="secondary" id="back1">${tr("back")}</button><button class="primary" id="next2">${tr("confirmContinue")}</button></div>`;
   if ($("#deliveryTab")) $("#deliveryTab").onclick = () => {
     state.mode = "delivery";
@@ -4322,19 +4350,33 @@ function deliveryTimeSummaryMarkup(source = state) {
   return deliveryTimeSummaryLines(source).map(line => `<span>${escapeHtml(line)}</span>`).join("");
 }
 
+function confirmCashLabel() {
+  return state.lang === "ar" ? "تأكيد الطلب" : "Confirm order";
+}
+
 function renderConfirmation() {
   const appleSafari = isIphoneSafari();
-  if (!appleSafari) state.paymentMethod = "knet";
-  else if (state.paymentMethod !== "knet") state.paymentMethod = "applepay";
   const activeShare = currentPayShare();
+  const cashOk = checkoutOptions.cash && !activeShare && !tableReservationActive();
+  if (state.paymentMethod === "cash" && !cashOk) state.paymentMethod = "";
+  if (state.paymentMethod !== "cash") {
+    if (!appleSafari) state.paymentMethod = "knet";
+    else if (state.paymentMethod !== "knet") state.paymentMethod = "applepay";
+  }
+  const showKnet = appleSafari || cashOk;
+  const choiceCount = (appleSafari ? 1 : 0) + (showKnet ? 1 : 0) + (cashOk ? 1 : 0);
+  const cashLabel = state.lang === "ar" ? "كاش" : "Cash";
+  const cashHint = state.mode === "pickup" ? (state.lang === "ar" ? "عند الاستلام" : "On pickup") : (state.lang === "ar" ? "عند التوصيل" : "On delivery");
   const paymentMark = method => method === "applepay"
     ? `<span class="apple-pay-mark" aria-label="Apple Pay"> Pay</span>`
+    : method === "cash" ? `<span class="cash-mark" aria-hidden="true">💵</span>`
     : `<span class="knet-mark"><img src="knet-logo.png" alt="KNET"></span>`;
   const shareIcon = payShareIcon;
   const shareChoice = `<button type="button" class="payment-choice payment-share" id="payShareStart"><span class="share-mark">${shareIcon}</span><span class="share-text"><strong>${tr("sharePay")}</strong><small>${tr("sharePayHint")}</small></span></button>`;
-  const paymentChoices = `<div class="payment-method-choices ${appleSafari ? "" : "single"}" role="radiogroup" aria-label="${tr("choosePaymentMethod")}">
+  const paymentChoices = `<div class="payment-method-choices ${choiceCount === 3 ? "triple" : choiceCount === 2 ? "" : "single"}" role="radiogroup" aria-label="${tr("choosePaymentMethod")}">
     ${appleSafari ? `<button type="button" class="payment-choice ${state.paymentMethod === "applepay" ? "selected" : ""}" data-payment-method="applepay" role="radio" aria-checked="${state.paymentMethod === "applepay"}"><span class="payment-radio"></span>${paymentMark("applepay")}<strong>${tr("applePay")}</strong></button>` : ""}
-    ${appleSafari ? `<button type="button" class="payment-choice ${state.paymentMethod === "knet" ? "selected" : ""}" data-payment-method="knet" role="radio" aria-checked="${state.paymentMethod === "knet"}"><span class="payment-radio"></span>${paymentMark("knet")}<strong>${tr("knet")}</strong></button>` : ""}
+    ${showKnet ? `<button type="button" class="payment-choice ${state.paymentMethod === "knet" ? "selected" : ""}" data-payment-method="knet" role="radio" aria-checked="${state.paymentMethod === "knet"}"><span class="payment-radio"></span>${paymentMark("knet")}<strong>${tr("knet")}</strong></button>` : ""}
+    ${cashOk ? `<button type="button" class="payment-choice payment-cash ${state.paymentMethod === "cash" ? "selected" : ""}" data-payment-method="cash" role="radio" aria-checked="${state.paymentMethod === "cash"}"><span class="payment-radio"></span>${paymentMark("cash")}<span class="cash-text"><strong>${cashLabel}</strong><small>${cashHint}</small></span></button>` : ""}
     ${shareChoice}
   </div>`;
   $("#checkoutTitle").textContent = tr("confirmPay");
@@ -4360,7 +4402,7 @@ function renderConfirmation() {
         <div class="checkout-confirm-total-row checkout-confirm-final-total"><span>${state.lang==='ar'?'الإجمالي النهائي':'Final total'}</span><strong class="final-amount">${money(total())}${applied?.coupon?.cartOffer||cartOfferSavings().length?`<s class="before-discount" aria-label="${state.lang==='ar'?'المبلغ قبل الخصم':'Before discount'}">${money(subtotal()+deliveryFee()+cartOfferSavings().reduce((sum, entry) => sum + entry.amount, 0))}</s>`:''}</strong></div>
       </section>
       ${activeShare ? "" : (typeof cartOfferCheckoutMarkup === "function" && cartOfferCheckoutMarkup()) || (typeof couponMarkup === "function" ? couponMarkup() : "")}
-      <div class="confirmation-sticky-actions">${activeShare ? payShareWaitingMarkup() : `${paymentChoices}<div class="actions"><button class="secondary" id="back2">${tr("back")}</button><button class="primary pay-now" id="finish" aria-label="${tr("payNow")}">${state.paymentMethod ? paymentMark(state.paymentMethod) : ""}<span>${tr("payNow")}</span></button></div>`}</div>
+      <div class="confirmation-sticky-actions">${activeShare ? payShareWaitingMarkup() : `${paymentChoices}<div class="actions"><button class="secondary" id="back2">${tr("back")}</button><button class="primary pay-now${state.paymentMethod === "cash" ? " cash-confirm" : ""}" id="finish" aria-label="${state.paymentMethod === "cash" ? confirmCashLabel() : tr("payNow")}">${state.paymentMethod ? paymentMark(state.paymentMethod) : ""}<span>${state.paymentMethod === "cash" ? confirmCashLabel() : tr("payNow")}</span></button></div>`}</div>
     </section>`;
   if (!activeShare && typeof bindCheckoutCoupon === "function") bindCheckoutCoupon();
   $("#productsToggle").onclick = () => {
@@ -4723,8 +4765,10 @@ async function finishOrder() {
   if (state.detailProductId) closeProductPage(false);
   state.paymentRequestId = state.paymentRequestId || requestId();
   $("#steps").classList.add("hidden");
-  $("#checkoutTitle").textContent = tr("redirecting");
-  $("#checkoutBody").innerHTML = `<div class="loading-state"><div class="spinner"></div><h3>${tr("redirecting")}</h3><p>${tr("creatingSecureLink")}</p></div>`;
+  const cashOrder = state.paymentMethod === "cash";
+  const waitTitle = cashOrder ? (state.lang === "ar" ? "جاري تأكيد الطلب" : "Confirming your order") : tr("redirecting");
+  $("#checkoutTitle").textContent = waitTitle;
+  $("#checkoutBody").innerHTML = `<div class="loading-state"><div class="spinner"></div><h3>${waitTitle}</h3><p>${cashOrder ? "" : tr("creatingSecureLink")}</p></div>`;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 35000);
   try {
@@ -4733,6 +4777,15 @@ async function finishOrder() {
       body: JSON.stringify(paymentPayload(state.paymentMethod)), signal: controller.signal
     }, true);
     if (!data.ok) throw new Error(data.error || tr("createFailed"));
+    if (state.paymentMethod === "cash") {
+      // كاش: الطلب ينشأ مباشرة بدون صفحة دفع.
+      if (data.status !== "paid" || !data.orderId) throw new Error(tr("createFailed"));
+      state.order = data.orderId;
+      state.paidOrder = data.order || null;
+      trackStoreEvent("checkout_complete", { orderId: data.orderId, payment: "cash" });
+      if (typeof cartOfferPaid === "function") cartOfferPaid(data.order);
+      return showSuccess();
+    }
     const target = new URL(data.paymentUrl);
     if (!isAllowedPaymentGatewayUrl(target)) throw new Error(tr("invalidSecureLink"));
     state.order = data.orderId || "";
@@ -4872,6 +4925,11 @@ function resumePendingPayment() {
   $("#steps").classList.add("hidden");
   showPaymentWaiting(pending);
   watchPayment(pending);
+}
+
+function paidBadgeMarkup(order) {
+  if (String(order?.paymentMethod || "").toLowerCase() === "cash") return `<span class="paid-badge cash-badge">💵 ${state.lang === "ar" ? "كاش" : "Cash"}</span>`;
+  return `<span class="paid-badge">${tr("paid")}</span>`;
 }
 
 function currentInvoiceModel() {

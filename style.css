@@ -405,3 +405,16 @@ body.detail-open .category-menu{display:none}
 .cart-share-waiting .pay-share-spinner{width:24px;height:24px;border-color:#ffffff40;border-top-color:var(--gold)}
 .floating-cart.share-waiting .checkout-btn{background:#fff;color:#b32924}
 @media(max-width:760px){.cart-share-waiting{font-size:11.5px;gap:7px}.cart-share-waiting .pay-share-spinner{width:20px;height:20px}}
+
+/* الدفع كاش والاستلام من الفرع */
+.payment-method-choices.triple{grid-template-columns:1fr 1fr 1fr}
+.cash-mark{display:inline-flex;align-items:center;justify-content:center;width:38px;height:33px;border-radius:9px;background:#e7f6ea;font-size:21px;line-height:1;flex:0 0 auto}
+.payment-choice.payment-cash .cash-text{display:flex;flex-direction:column;align-items:flex-start;line-height:1.2}
+.payment-choice.payment-cash .cash-text small{font-size:10px;color:#2f7d43;font-weight:700}
+.payment-choice.payment-cash.selected{border-color:#2f7d43;box-shadow:0 0 0 2px #2f7d4326}
+.payment-choice.payment-cash.selected .payment-radio{border-color:#2f7d43}
+.pay-now.cash-confirm{background:#2f7d43}
+.pay-now .cash-mark{width:30px;height:26px;font-size:17px;background:#ffffffe6}
+.paid-badge.cash-badge{background:#e7f6ea;color:#2f7d43}
+.fulfillment-tabs .tab-emoji{font-size:17px}
+@media(max-width:760px){.payment-method-choices.triple .payment-choice{flex-direction:column;gap:4px;padding:6px 4px}.payment-method-choices.triple .payment-cash .cash-text{align-items:center}.cash-mark{width:34px;height:30px;font-size:19px}}
