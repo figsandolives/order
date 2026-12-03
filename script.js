@@ -86,7 +86,7 @@ const translations = {
     catalogPromise: "جميع مخبوزاتنا من خبز وفطاير وبسكويت يصنع من القمح الكامل والخميرة الطبيعية، أو الرز وخميرة الرز الطبيعية، أو اللوز وخميرة اللوز الطبيعية، ولا نستخدم الطحين الأبيض أو الزيوت المهدرجة أو الخميرة التجارية.", searchPlaceholder: "ابحث عن منتج…", searchStart: "اكتب اسم المنتج لعرض النتائج",
     all: "الكل", products: "منتج", add: "إضافة +", added: "تمت إضافة المنتج", inCart: "في السلة",
     total: "الإجمالي", checkout: "إتمام الدفع ←", back: "رجوع", noResults: "لا توجد منتجات مطابقة",
-    order: "طلبك", completeOrder: "إتمام الطلب", review: "المراجعة", deliveryDetails: "تفاصيل العنوان",
+    order: "طلبك", completeOrder: "إتمام الطلب", review: "المراجعة", deliveryDetails: "تفاصيل التسليم",
     deliveryTime: "وقت التوصيل", pickupTime: "وقت الاستلام", withinTwoHours: "خلال ساعتين", withinTwoHoursHint: "يصلك الطلب في أقرب وقت متاح",
     chooseSpecificTime: "اختيار وقت محدد", chooseSpecificTimeHint: "حدد اليوم والساعة المناسبة لك",
     notifyWhenReady: "إبلاغي عند اكتمال الطلب", whatsappTimingTitle: "سيتم إبلاغك بوقت التوصيل المستغرق للتحضير.. عن طريق الواتساب", whatsappTimingHint: "في طلبك أصناف تحتاج وقت تحضير أطول من ساعتين", whatsappTimingSummary: "أرجو إبلاغي عن طريق الواتساب بتاريخ ووقت التوصيل المستغرق للتحضير ..", notifyWhenReadyHint: "عادة يكون في اليوم التالي",
@@ -153,7 +153,7 @@ const translations = {
     catalogPromise: "All our bread, fatayer and biscuits are made with whole wheat and natural sourdough, rice and natural rice starter, or almonds and natural almond starter. We never use white flour, hydrogenated oils or commercial yeast.", searchPlaceholder: "Search products…", searchStart: "Type a product name to see results",
     all: "All", products: "products", add: "Add +", added: "Product added", inCart: "In cart",
     total: "Total", checkout: "Checkout →", back: "Back", noResults: "No matching products",
-    order: "Your order", completeOrder: "Complete order", review: "Review", deliveryDetails: "Address details",
+    order: "Your order", completeOrder: "Complete order", review: "Review", deliveryDetails: "Delivery details",
     deliveryTime: "Delivery time", pickupTime: "Pickup time", withinTwoHours: "Within two hours", withinTwoHoursHint: "Your order will arrive as soon as possible",
     chooseSpecificTime: "Choose a specific time", chooseSpecificTimeHint: "Select the day and time that suits you",
     notifyWhenReady: "Notify me when ready", whatsappTimingTitle: "We will tell you on WhatsApp when your order will be delivered", whatsappTimingHint: "Your order has items that take longer than two hours to prepare", whatsappTimingSummary: "Please tell me on WhatsApp the delivery date and time once preparation is planned", notifyWhenReadyHint: "Usually the next day",
@@ -3830,6 +3830,8 @@ function renderReview() {
     if (cartItems().some(cartItemFillingIssue)) return toast(state.lang === "ar" ? "عدد الحشوات لا يطابق الحجم المختار. عدّل الصنف الظاهر بالتنبيه أولاً." : "The fillings count does not match the selected size. Please correct the highlighted item first.", "error");
     if (!hasMinimumOrderValue()) return toast(minimumOrderNotice(), "error");
     if (tableReservationActive()) return goToPaymentStep();
+    // كل مرة تنفتح «تفاصيل التسليم» يكون التوصيل هو المختار، والعنوان آخر عنوان اختاره العميل.
+    if (state.mode !== "delivery") { state.mode = "delivery"; state.branch = ""; state.paymentRequestId = ""; if (state.deliveryTiming === "notify" && !cartHasLongPreparationItems()) state.deliveryTiming = "asap"; }
     state.step = 2;
     renderCheckout();
   };
@@ -3880,7 +3882,7 @@ function renderDelivery() {
     <h3>${tr("selectAddress")}</h3><div class="checkout-addresses">${addresses.map(address => `
       <button class="checkout-address ${state.addressId === address.id ? "selected" : ""}" data-checkout-address="${escapeHtml(address.id)}">
         <span class="radio">${state.addressId === address.id ? "✓" : ""}</span><div><strong>${escapeHtml(address.areaName)} — ${money(address.price)}</strong><small>${escapeHtml(address.details)}</small></div>
-      </button>`).join("")}</div><button class="add-address-button" id="checkoutAddAddress">＋ ${tr("addAddress")}</button>` :
+      </button>`).join("")}</div><button class="add-address-button" id="checkoutAddAddress">＋ ${state.lang === "ar" ? "إضافة عنوان جديد" : "Add new address"}</button>` :
     `<div class="empty-state">${accountIcons.address}<h3>${tr("noAddedAddresses")}</h3><button class="primary" id="checkoutAddAddress">＋ ${tr("addAddress")}</button></div>`;
   const pickupForm = `${restaurantPickup ? `<p class="pickup-restaurant-notice" role="alert">أصناف المطعم يتم استلامها من فرع أبو الحصانية فقط</p>` : ""}<div class="branches">${pickupBranches().map(branch => {
     const unavailable = restaurantPickup && branch.id !== "abu";
@@ -4352,6 +4354,41 @@ function deliveryTimeSummaryMarkup(source = state) {
   return deliveryTimeSummaryLines(source).map(line => `<span>${escapeHtml(line)}</span>`).join("");
 }
 
+const eyeIcon = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>`;
+
+// «عرض الأصناف»: نافذة فوق صفحة الدفع بشكل فاتورة حرارية (بدون صور): كل صنف بسعره ثم الإجمالي والرسوم.
+function openItemsReceipt() {
+  const ar = state.lang === "ar";
+  const applied = typeof currentCheckoutCoupon === "function" ? currentCheckoutCoupon() : null;
+  const savings = cartOfferSavings();
+  const itemsTotal = subtotal() + savings.reduce((sum, entry) => sum + entry.amount, 0);
+  const lines = cartItems().map(({ product: item, quantity, note, options }) => {
+    const lineTotal = selectionFlowTotal(item, options, quantity) + offerItemSaving(item, quantity);
+    const name = cartDisplayName(item, options, state.lang);
+    return `<li class="receipt-item"><div class="receipt-item-main"><span class="receipt-qty">${quantity}×</span><span class="receipt-name">${escapeHtml(name)}</span><b class="receipt-price">${money(lineTotal)}</b></div>${quantity > 1 ? `<small class="receipt-unit">${money(lineTotal / quantity)} ${ar ? "للواحد" : "each"}</small>` : ""}${note ? `<small class="receipt-note">${escapeHtml(note)}</small>` : ""}</li>`;
+  }).join("");
+  const row = (label, value, cls = "") => `<div class="receipt-row ${cls}"><span>${label}</span><b>${value}</b></div>`;
+  const rows = [
+    row(ar ? "مجموع الأصناف" : "Items total", money(itemsTotal)),
+    ...savings.map(entry => row(escapeHtml(entry.label), `−${money(entry.amount)}`, "saving")),
+    applied && !applied.coupon.freeDelivery ? row(applied.coupon.cartOffer ? escapeHtml(ar ? applied.coupon.labelAr : applied.coupon.labelEn) : `${ar ? "خصم الكوبون" : "Coupon"} <bdi>${escapeHtml(applied.coupon.code)}</bdi>`, `−${money(applied.discount)}`, "saving") : "",
+    state.mode === "delivery" && !tableReservationActive() ? row(ar ? "رسوم التوصيل" : "Delivery fee", applied?.coupon?.freeDelivery ? `<s>${money(deliveryFee())}</s> ${ar ? "مجاناً" : "Free"}` : money(deliveryFee())) : row(ar ? "الاستلام من الفرع" : "Branch pickup", ar ? "بدون رسوم" : "No fee")
+  ].join("");
+  let dialog = document.getElementById("itemsReceipt");
+  if (!dialog) { dialog = document.createElement("dialog"); dialog.id = "itemsReceipt"; dialog.className = "items-receipt"; document.body.append(dialog); }
+  dialog.innerHTML = `<div class="receipt-paper">
+    <header class="receipt-head"><div><small>${ar ? "ملخص الطلب" : "Order summary"}</small><h2>${ar ? "الأصناف المختارة" : "Selected items"}</h2></div><button type="button" class="receipt-close" aria-label="${ar ? "إغلاق" : "Close"}">×</button></header>
+    <div class="receipt-sub"><span>${cartItems().length} ${ar ? "صنف" : "items"}</span><span>${escapeHtml(state.mode === "pickup" ? deliverySummary().split(" — ")[0] : (state.area?.name || ""))}</span></div>
+    <ul class="receipt-items">${lines}</ul>
+    <div class="receipt-totals">${rows}</div>
+    <div class="receipt-final"><span>${ar ? "الإجمالي النهائي" : "Final total"}</span><b>${money(total())}</b></div>
+  </div>
+  <button type="button" class="primary receipt-done">${ar ? "إغلاق" : "Close"}</button>`;
+  dialog.querySelectorAll(".receipt-close,.receipt-done").forEach(button => button.onclick = () => dialog.close());
+  dialog.onclick = event => { if (event.target === dialog) dialog.close(); };
+  if (!dialog.open) dialog.showModal();
+}
+
 function confirmCashLabel() {
   return state.lang === "ar" ? "تأكيد الطلب" : "Confirm order";
 }
@@ -4394,8 +4431,8 @@ function renderConfirmation() {
         </div>
       </section>
       <section class="checkout-confirm-totals" aria-label="${state.lang === "ar" ? "ملخص الطلب" : "Order summary"}">
-        <button class="checkout-confirm-total-row products-toggle${state.confirmProductsOpen ? " open" : ""}" id="productsToggle" type="button" aria-expanded="${state.confirmProductsOpen ? "true" : "false"}" aria-controls="confirmationProducts"><span><b class="arrow">‹</b> ${state.lang === "ar" ? "تفاصيل الأصناف" : "Order items"} (${cartItems().length})</span></button>
-        <div class="confirmation-products${state.confirmProductsOpen ? "" : " hidden"}" id="confirmationProducts">${cartItems().map(({ product: item, quantity, options }) => `<div class="confirmation-product"><img src="${escapeHtml(thumbnailUrl(productImages(item)[0]) || "logo.png")}" alt=""><span>${escapeHtml(productName(item))} × ${quantity}</span><b>${money(selectionFlowTotal(item, options, quantity) + offerItemSaving(item, quantity))}</b></div>`).join("")}</div>
+        <button class="checkout-confirm-total-row products-toggle view-items" id="productsToggle" type="button" aria-haspopup="dialog"><span><span class="view-items-eye" aria-hidden="true">${eyeIcon}</span> ${state.lang === "ar" ? "عرض الأصناف" : "View items"} (${cartItems().length})</span></button>
+        
         <div class="checkout-confirm-total-row"><span>${state.lang==='ar'?'الإجمالي':'Total'}</span><strong>${money(subtotal() + cartOfferSavings().reduce((sum, entry) => sum + entry.amount, 0))}</strong></div>
         ${cartOfferSavings().map(entry => `<div class="checkout-confirm-total-row coupon-saving cart-offer-saving"><span>${escapeHtml(entry.label)}</span><strong>−${money(entry.amount)}</strong></div>`).join("")}
         ${applied&&!applied.coupon.freeDelivery?`<div class="checkout-confirm-total-row coupon-saving${applied.coupon.cartOffer?' cart-offer-saving':''}"><span>${applied.coupon.cartOffer?escapeHtml(state.lang==='ar'?applied.coupon.labelAr:applied.coupon.labelEn):`${state.lang==='ar'?'خصم الكوبون':'Coupon discount'} <bdi>${escapeHtml(applied.coupon.code)}</bdi>`}</span><strong>−${money(applied.discount)}</strong></div>`:''}
@@ -4407,14 +4444,7 @@ function renderConfirmation() {
       <div class="confirmation-sticky-actions">${activeShare ? payShareWaitingMarkup() : `${paymentChoices}<div class="actions"><button class="secondary" id="back2">${tr("back")}</button><button class="primary pay-now" id="finish" aria-label="${tr("payNow")}">${state.paymentMethod ? paymentMark(state.paymentMethod) : ""}<span>${tr("payNow")}</span></button></div>`}</div>
     </section>`;
   if (!activeShare && typeof bindCheckoutCoupon === "function") bindCheckoutCoupon();
-  $("#productsToggle").onclick = () => {
-    const details = $("#confirmationProducts");
-    const open = details.classList.toggle("hidden") === false;
-    state.confirmProductsOpen = open;
-    $("#productsToggle").classList.toggle("open", open);
-    $("#productsToggle").setAttribute("aria-expanded", String(open));
-    $("#productsToggle").setAttribute("aria-label", open ? tr("hideProducts") : tr("showProducts"));
-  };
+  $("#productsToggle").onclick = openItemsReceipt;
   $("#back2").onclick = () => { state.step = 3; renderCheckout(); };
   if (activeShare) return bindPayShareWaiting(activeShare);
   if (typeof cartOfferAfterConfirmation === "function") cartOfferAfterConfirmation();

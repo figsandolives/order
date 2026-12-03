@@ -418,3 +418,34 @@ body.detail-open .category-menu{display:none}
 .fulfillment-tabs .tab-emoji{font-size:17px}
 @media(max-width:760px){.payment-method-choices.triple .payment-choice{flex-direction:column;gap:4px;padding:6px 4px}.payment-method-choices.triple .payment-cash .cash-text{align-items:center}.cash-mark{width:34px;height:30px;font-size:19px}}
 .time-choice small.pickup-next-day{color:#d32f2f;font-weight:700}
+
+/* عرض الأصناف: نافذة بشكل فاتورة */
+.products-toggle.view-items{cursor:pointer}
+.view-items-eye{display:inline-flex;width:26px;height:26px;align-items:center;justify-content:center;border-radius:50%;background:#eef3ef;color:var(--dark);vertical-align:middle;margin-inline-end:4px}
+.view-items-eye svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.items-receipt{border:0;padding:0;background:transparent;width:min(420px,calc(100vw - 28px));max-height:calc(100dvh - 40px);overflow:visible}
+.items-receipt::backdrop{background:#0f1f1866;backdrop-filter:blur(3px)}
+.items-receipt[open]{display:flex;flex-direction:column;gap:10px;animation:receiptIn .22s ease-out}
+@keyframes receiptIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.receipt-paper{background:#fff;border-radius:18px;padding:18px 18px 16px;overflow:auto;max-height:calc(100dvh - 110px);box-shadow:0 18px 50px #0003;position:relative;color:var(--ink)}
+.receipt-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.receipt-head small{color:var(--muted);font-size:11px;font-weight:700}
+.receipt-head h2{margin:2px 0 0;font-size:19px}
+.receipt-close{width:34px;height:34px;border-radius:50%;border:0;background:#f1f2ee;font-size:20px;line-height:1;color:var(--ink);flex:0 0 auto}
+.receipt-sub{display:flex;justify-content:space-between;gap:8px;margin:10px 0 4px;padding-bottom:10px;border-bottom:1.5px dashed #cfd6cf;font-size:12px;color:var(--muted);font-weight:700}
+.receipt-items{list-style:none;margin:0;padding:0}
+.receipt-item{padding:10px 0;border-bottom:1px dotted #dfe4df}
+.receipt-item-main{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:baseline}
+.receipt-qty{font-weight:900;color:var(--green);font-size:13px;min-width:24px}
+.receipt-name{font-size:13px;font-weight:700;line-height:1.45}
+.receipt-price{font-size:13px;white-space:nowrap}
+.receipt-unit,.receipt-note{display:block;padding-inline-start:32px;font-size:11px;color:var(--muted);margin-top:2px}
+.receipt-note{color:#8a6d1f}
+.receipt-totals{margin-top:10px;padding-top:6px;border-top:1.5px dashed #cfd6cf}
+.receipt-row{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:13px}
+.receipt-row span{color:#4c5b53;font-weight:700}
+.receipt-row.saving b,.receipt-row.saving span{color:#c62828}
+.receipt-row s{color:var(--muted);font-weight:500}
+.receipt-final{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding:12px 14px;border-radius:12px;background:var(--dark);color:#fff;font-size:15px;font-weight:900}
+.receipt-final b{font-size:17px}
+.receipt-done{min-height:48px;border-radius:14px}
