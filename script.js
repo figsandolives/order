@@ -1108,8 +1108,18 @@ function subtotal() {
   return cartItems().reduce((sum, item) => sum + selectionFlowTotal(item.product, item.options, item.quantity), 0);
 }
 
+// سعر التوصيل حسب نوع السلة: سلة فيها أصناف مطعم تأخذ «سعر توصيل المطعم» إن وُجد، وإلا سعر المخبز.
+// يُقرأ من الكتالوج الحالي دائماً (وليس من السعر المحفوظ مع العنوان).
+function areaDeliveryPrice(area) {
+  if (!area) return 0;
+  const live = (state.areas || []).find(item => item.name === area.name || item.name === area.areaName) || area;
+  const restaurant = live.restaurantPrice === "" || live.restaurantPrice == null ? NaN : Number(live.restaurantPrice);
+  if (cartHasRestaurantItems() && Number.isFinite(restaurant) && restaurant >= 0) return restaurant;
+  return Number(live.price ?? area.price) || 0;
+}
+
 function deliveryFee() {
-  return state.mode === "delivery" && state.area ? Number(state.area.price) : 0;
+  return state.mode === "delivery" && state.area ? areaDeliveryPrice(state.area) : 0;
 }
 
 function total() {
@@ -3542,7 +3552,7 @@ function renderAddressForm(addressId = "") {
     return matches.map(area => {
       const selected = selectedArea?.name === area.name;
       const english = areaEnglish(area);
-      return `<button type="button" role="option" aria-selected="${selected}" class="${selected ? "selected" : ""}" data-pick-area="${escapeHtml(area.name)}"><span class="area-name">${escapeHtml(areaArabic(area))}${english ? `<span class="area-name-en"> - <bdi>${escapeHtml(english)}</bdi></span>` : ""}</span><b>${money(area.price)}</b></button>`;
+      return `<button type="button" role="option" aria-selected="${selected}" class="${selected ? "selected" : ""}" data-pick-area="${escapeHtml(area.name)}"><span class="area-name">${escapeHtml(areaArabic(area))}${english ? `<span class="area-name-en"> - <bdi>${escapeHtml(english)}</bdi></span>` : ""}</span><b>${money(areaDeliveryPrice(area))}</b></button>`;
     }).join("");
   };
   const areaPickerHtml = () => {
@@ -3550,11 +3560,11 @@ function renderAddressForm(addressId = "") {
     return `
     <button type="button" class="area-select${current ? " has-value" : ""}${areaMenuOpen ? " open" : ""}" id="addressAreaToggle" aria-haspopup="listbox" aria-expanded="${areaMenuOpen}">
       <span>${current ? escapeHtml(areaLabel(current)) : (state.lang === "ar" ? "الرجاء اختيار منطقة" : "Please choose an area")}</span>
-      ${current ? `<small>${money(current.price)}</small>` : ""}
+      ${current ? `<small>${money(areaDeliveryPrice(current))}</small>` : ""}
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
     </button>
     ${areaMenuOpen ? `<div class="area-menu">
-      <input id="addressAreaSearch" type="search" value="${escapeHtml(areaQuery)}" placeholder="${state.lang === "ar" ? "ابحث بالعربي أو الإنجليزي" : "Search in Arabic or English"}" autocomplete="off" enterkeyhint="search">
+      <label class="area-search-box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="addressAreaSearch" type="search" value="${escapeHtml(areaQuery)}" placeholder="${state.lang === "ar" ? "اكتب اسم منطقتك للبحث…" : "Type your area to search…"}" aria-label="${state.lang === "ar" ? "بحث عن منطقة" : "Search areas"}" autocomplete="off" enterkeyhint="search"></label>
       <div class="area-menu-list" id="addressAreaResults" role="listbox">${resultsHtml(areaQuery)}</div>
     </div>` : ""}`;
   };
@@ -3585,6 +3595,8 @@ function renderAddressForm(addressId = "") {
         if (areaMenuOpen) {
           picker.querySelector(".area-menu-list .selected")?.scrollIntoView({ block: "nearest" });
           picker.querySelector(".area-menu")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+          // المؤشر داخل خانة البحث على طول، فيكتب العميل اسم منطقته مباشرة.
+          picker.querySelector("#addressAreaSearch")?.focus({ preventScroll: true });
         }
         return;
       }
@@ -3881,7 +3893,7 @@ function renderDelivery() {
   const deliveryForm = addresses.length ? `
     <h3>${tr("selectAddress")}</h3><div class="checkout-addresses">${addresses.map(address => `
       <button class="checkout-address ${state.addressId === address.id ? "selected" : ""}" data-checkout-address="${escapeHtml(address.id)}">
-        <span class="radio">${state.addressId === address.id ? "✓" : ""}</span><div><strong>${escapeHtml(address.areaName)} — ${money(address.price)}</strong><small>${escapeHtml(address.details)}</small></div>
+        <span class="radio">${state.addressId === address.id ? "✓" : ""}</span><div><strong>${escapeHtml(address.areaName)} — ${money(areaDeliveryPrice({ name: address.areaName, price: address.price }))}</strong><small>${escapeHtml(address.details)}</small></div>
       </button>`).join("")}</div><button class="add-address-button" id="checkoutAddAddress">＋ ${state.lang === "ar" ? "إضافة عنوان جديد" : "Add new address"}</button>` :
     `<div class="empty-state">${accountIcons.address}<h3>${tr("noAddedAddresses")}</h3><button class="primary" id="checkoutAddAddress">＋ ${tr("addAddress")}</button></div>`;
   const pickupForm = `${restaurantPickup ? `<p class="pickup-restaurant-notice" role="alert">أصناف المطعم يتم استلامها من فرع أبو الحصانية فقط</p>` : ""}<div class="branches">${pickupBranches().map(branch => {
@@ -5452,7 +5464,7 @@ function applyCatalog(catalog, cache = true, fromServer = false) {
     catalog.headings || [], catalog.productFilters || [], catalog.precautionQuestions || [], catalog.covers || [], catalog.qualityStrip || null,
     catalog.categories.map(category => [category.id, category.catalogType || "bakery", category.active !== false, category.order, category.nameAr, category.nameEn, category.productLayout || ""]),
     catalog.products.map(item => [item.id, item.catalogType || "bakery", item.active !== false, item.availability || null, item.inventory || null, item.originalPrice || 0, item.category, item.order, item.price, item.name, item.nameEn, item.image, item.isNew, item.newOrder, item.options || null, item.preparation || null, item.description || "", item.offer || null]),
-    catalog.deliveryAreas.map(area => [area.id, area.nameAr || area.name, area.nameEn, area.price, area.order])
+    catalog.deliveryAreas.map(area => [area.id, area.nameAr || area.name, area.nameEn, area.price, area.restaurantPrice ?? null, area.order])
   ]);
   if (signature === catalogSignature) return true;
   catalogSignature = signature;

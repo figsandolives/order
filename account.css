@@ -138,3 +138,9 @@ input,textarea,select{font-size:16px!important}
 .area-menu-list .area-name-en{color:#6c7a72;font-weight:600}
 .area-menu-list b{flex:0 0 auto;font-size:11px;color:var(--green)}
 .area-menu-empty{margin:0;padding:16px;color:var(--muted);font-size:12px;text-align:center}
+
+/* خانة البحث عن المنطقة: واضحة كخانة بحث */
+.area-menu .area-search-box{display:flex;align-items:center;gap:8px;margin:10px;padding:0 12px;border:1.5px solid var(--green);border-radius:12px;background:#fff;box-shadow:0 0 0 3px #2d6a4f14}
+.area-menu .area-search-box svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:var(--green);stroke-width:2.2;stroke-linecap:round}
+.address-form .area-menu .area-search-box input{flex:1;min-width:0;border:0;border-radius:0;padding:12px 0;background:transparent;font-size:16px;font-weight:600;box-shadow:none;outline:none}
+.address-form .area-menu .area-search-box input::placeholder{color:#8a968f;font-weight:500}
