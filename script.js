@@ -4931,7 +4931,7 @@ function resumePendingPayment() {
 }
 
 function paidBadgeMarkup(order) {
-  if (String(order?.paymentMethod || "").toLowerCase() === "cash") return `<span class="paid-badge cash-badge">💵 ${state.lang === "ar" ? "كاش" : "Cash"}</span>`;
+  if (String(order?.paymentMethod || "").toLowerCase() === "cash") return `<span class="paid-badge cash-badge">${state.lang === "ar" ? "غير مدفوع · كاش" : "Unpaid · Cash"}</span>`;
   return `<span class="paid-badge">${tr("paid")}</span>`;
 }
 

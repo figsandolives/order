@@ -415,7 +415,7 @@ body.detail-open .category-menu{display:none}
 .payment-choice.payment-cash.selected .payment-radio{border-color:#2f7d43}
 .pay-now.cash-confirm{background:#2f7d43}
 .pay-now .cash-mark{width:30px;height:26px;font-size:17px;background:#ffffffe6}
-.paid-badge.cash-badge{background:#e7f6ea;color:#2f7d43}
+.paid-badge.cash-badge{background:#fdecea;color:#d32f2f}
 .fulfillment-tabs .tab-emoji{font-size:17px}
 @media(max-width:760px){.payment-method-choices.triple .payment-choice{flex-direction:column;gap:4px;padding:6px 4px}.payment-method-choices.triple .payment-cash .cash-text{align-items:center}.cash-mark{width:34px;height:30px;font-size:19px}}
 .time-choice small.pickup-next-day{color:#d32f2f;font-weight:700}
