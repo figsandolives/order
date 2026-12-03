@@ -70,3 +70,8 @@ body:has(#checkoutModal:not(.hidden)) .cart-offer-banner,body:has(#authModal:not
 .selection-price .offer-current-price{display:inline-flex;align-items:baseline;gap:8px}
 .selection-price .offer-current-price del{color:#7b8a82;font-weight:700;font-size:12px;text-decoration:line-through;text-decoration-color:#d62828;text-decoration-thickness:2px}
 .selection-price .offer-current-price b{color:#d62828}
+
+/* توصيل مجاني: رسوم التوصيل عليها خط أحمر وجنبها «مجاناً» */
+.checkout-confirm-total-row .free-delivery-fee{display:inline-flex;align-items:baseline;gap:8px}
+.checkout-confirm-total-row .free-delivery-fee s{color:#7b8a82;font-weight:700;text-decoration-color:#d62828;text-decoration-thickness:2px}
+.checkout-confirm-total-row .free-delivery-fee b{color:#d62828}

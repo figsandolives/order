@@ -35,8 +35,11 @@ function cartOfferForUser() {
 // المدة الظاهرة للعميل انتهت؟ (الخصم نفسه ما زال شغالاً بصمت حتى expiresAt)
 const cartOfferShownEnd = offer => Math.min(Number(offer?.shownAt || offer?.expiresAt || 0), Number(offer?.expiresAt || 0));
 const cartOfferTimerOver = offer => !offer || Date.now() >= cartOfferShownEnd(offer);
-const cartOfferIsProduct = offer => offer?.kind === "product";
-const cartOfferName = offer => cartOfferIsProduct(offer) ? cartOfferText("خصم المنتج", "Product discount") : cartOfferText("خصم السلة", "Cart discount");
+// خصم منتج = له منتج محدد. عرض «توصيل مجاني» للمتصفحين بدون منتج فيُعامل كعرض على كل الطلب.
+const cartOfferIsProduct = offer => offer?.kind === "product" && (offer.productIds || [offer.productId]).filter(Boolean).length > 0;
+const cartOfferIsDelivery = offer => (offer?.terms?.type || offer?.type) === "delivery";
+const cartOfferName = offer => cartOfferIsDelivery(offer) ? "" : cartOfferIsProduct(offer) ? cartOfferText("خصم المنتج", "Product discount") : cartOfferText("خصم السلة", "Cart discount");
+const cartOfferEndsText = offer => cartOfferIsDelivery(offer) ? cartOfferText("ينتهي العرض خلال", "Offer ends in") : cartOfferText("ينتهي الخصم خلال", "Discount ends in");
 
 function cartOfferRemaining(offer) {
   const left = Math.max(0, cartOfferShownEnd(offer) - Date.now());
@@ -75,7 +78,7 @@ function closeCartOfferSheet() {
 }
 
 function cartOfferTimerMarkup(offer) {
-  return cartOfferTimerOver(offer) ? "" : `<div class="cart-offer-timer" role="timer"><span>${cartOfferText("ينتهي الخصم خلال", "Discount ends in")}</span><strong data-cart-offer-countdown dir="ltr">${cartOfferRemaining(offer)}</strong></div>`;
+  return cartOfferTimerOver(offer) ? "" : `<div class="cart-offer-timer" role="timer"><span>${cartOfferEndsText(offer)}</span><strong data-cart-offer-countdown dir="ltr">${cartOfferRemaining(offer)}</strong></div>`;
 }
 
 function showCartOfferSheet(offer) {
@@ -87,9 +90,11 @@ function showCartOfferSheet(offer) {
       <span class="cart-offer-handle" aria-hidden="true"></span>
       <div class="cart-offer-badge" aria-hidden="true">🎉</div>
       <h2 id="cartOfferTitle">${cartOfferText("تهانينا", "Congratulations")}</h2>
-      <p>${cartOfferText(`تم تطبيق خصم ${cartOfferLabel(offer)} على سلتك..`, `A ${cartOfferLabel(offer)} discount has been applied to your cart..`)}</p>
+      <p>${cartOfferIsDelivery(offer)
+        ? cartOfferText("حصلت على توصيل مجاني 🚚 على طلبك من الموقع (عند اختيار التوصيل)", "You got free delivery 🚚 on your order (delivery orders)")
+        : cartOfferText(`تم تطبيق خصم ${cartOfferLabel(offer)} على سلتك..`, `A ${cartOfferLabel(offer)} discount has been applied to your cart..`)}</p>
       <div class="cart-offer-actions single">
-        <button type="button" class="primary" id="cartOfferPay">${cartOfferText("إتمام الدفع", "Checkout")}</button>
+        <button type="button" class="primary" id="cartOfferPay">${cartCount() ? cartOfferText("إتمام الدفع", "Checkout") : cartOfferText("ابدأ التسوق", "Start shopping")}</button>
       </div>
       ${cartOfferTimerMarkup(offer)}
     </section>`;
@@ -97,7 +102,7 @@ function showCartOfferSheet(offer) {
   overlay.onclick = event => { if (event.target === overlay) closeCartOfferSheet(); };
   overlay.querySelector("#cartOfferPay").onclick = () => {
     closeCartOfferSheet();
-    if (!cartCount()) return toast(cartOfferText("سلتك فارغة، أضف منتجاتك أولاً", "Your cart is empty"));
+    if (!cartCount()) return cartOfferIsDelivery(offer) ? null : toast(cartOfferText("سلتك فارغة، أضف منتجاتك أولاً", "Your cart is empty"));
     openCheckout();
   };
   requestAnimationFrame(() => requestAnimationFrame(() => overlay.classList.add("open")));
@@ -254,7 +259,7 @@ async function claimCartOffer(token) {
     if (/خاص بحساب/.test(error.message || "")) return toast(cartOfferText("هذا الخصم خاص بحساب آخر", "This discount belongs to another account"));
     return toast(error.message || cartOfferText("تعذر فتح رابط الخصم", "Could not open the discount link"));
   }
-  const productOffer = data.kind === "product";
+  const productOffer = data.kind === "product" && (data.productIds || [data.productId]).filter(Boolean).length > 0;
   // نرجع السلة إن كانت فارغة على هذا الجهاز؛ السلة الحالية أحدث إن وُجدت.
   if (!productOffer && data.cart && typeof data.cart === "object" && !cartCount()) {
     state.cart = { ...data.cart };
@@ -271,7 +276,7 @@ async function claimCartOffer(token) {
   // نضبط وقت الانتهاء على ساعة الجهاز حتى لو كانت ساعته غير دقيقة.
   const expiresAt = Date.now() + (data.expiresAt - data.serverNow);
   const shownAt = Date.now() + (Number(data.shownExpiresAt || data.expiresAt) - data.serverNow);
-  const stored = { token, code: data.code, phone: data.phone, percent: data.percent, labelAr: data.labelAr, labelEn: data.labelEn, expiresAt, shownAt, ...cartOfferProductFields(data), ...cartOfferTermsFields(data) };
+  const stored = { token, code: data.code, phone: data.phone, percent: data.percent, type: data.type, labelAr: data.labelAr, labelEn: data.labelEn, expiresAt, shownAt, ...cartOfferProductFields(data), ...cartOfferTermsFields(data) };
   localStorage.setItem(CART_OFFER_KEY, JSON.stringify(stored));
   cartOfferError = "";
   cartOfferAutoSignature = "";
@@ -301,9 +306,9 @@ function cartOfferCheckoutMarkup() {
   const offer = cartOfferForUser();
   if (!offer || !state.user?.phone) return "";
   return `<section class="checkout-coupon cart-offer-terms">
-      <div class="coupon-label"><span class="cart-offer-name">${cartOfferName(offer)} ${escapeHtml(cartOfferLabel(offer))}</span><button type="button" id="cartOfferTerms">${cartOfferText("الشروط والأحكام", "Terms & conditions")}</button></div>
+      <div class="coupon-label"><span class="cart-offer-name">${`${cartOfferName(offer)} ${escapeHtml(cartOfferLabel(offer))}`.trim()}</span><button type="button" id="cartOfferTerms">${cartOfferText("الشروط والأحكام", "Terms & conditions")}</button></div>
       ${cartOfferError ? `<p class="coupon-hint" role="alert">${escapeHtml(cartOfferError)}</p>` : ""}
-      ${cartOfferTimerOver(offer) ? "" : `<p class="cart-offer-inline">${cartOfferText("ينتهي الخصم خلال", "Discount ends in")} <strong data-cart-offer-countdown dir="ltr">${cartOfferRemaining(offer)}</strong></p>`}
+      ${cartOfferTimerOver(offer) ? "" : `<p class="cart-offer-inline">${cartOfferEndsText(offer)} <strong data-cart-offer-countdown dir="ltr">${cartOfferRemaining(offer)}</strong></p>`}
     </section>`;
 }
 
@@ -318,7 +323,7 @@ function cartOfferAfterConfirmation() {
     const quote = currentCheckoutCoupon();
     const lines = quote?.coupon?.cartOffer && quote.coupon.termsAr?.length ? (state.lang === "en" ? quote.coupon.termsEn : quote.coupon.termsAr)
       : [cartOfferText("خصم خاص بحسابك على منتجات سلتك، يُستخدم في طلب واحد خلال مدة العرض. رسوم التوصيل غير مشمولة.", "A personal discount on your cart, for one order within the offer time. Delivery fees are excluded.")];
-    couponDialog(cartOfferIsProduct(offer) ? cartOfferText("شروط وأحكام خصم المنتج", "Product discount terms") : cartOfferText("شروط وأحكام خصم السلة", "Cart discount terms"), lines);
+    couponDialog(cartOfferIsDelivery(offer) ? cartOfferText("شروط وأحكام التوصيل المجاني", "Free delivery terms") : cartOfferIsProduct(offer) ? cartOfferText("شروط وأحكام خصم المنتج", "Product discount terms") : cartOfferText("شروط وأحكام خصم السلة", "Cart discount terms"), lines);
   };
   const current = currentCheckoutCoupon();
   if (current?.coupon?.cartOffer && !current.local) return;
@@ -333,7 +338,7 @@ function cartOfferAfterConfirmation() {
 const cartOfferFils = value => Math.round(Number(value || 0) * 1000);
 
 function cartOfferProductFields(data) {
-  return data?.kind === "product" ? { kind: "product", productId: String(data.productId || ""), productIds: (data.productIds || [data.productId]).map(String) } : {};
+  return data?.kind === "product" && (data.productIds || [data.productId]).filter(Boolean).length ? { kind: "product", productId: String(data.productId || ""), productIds: (data.productIds || [data.productId]).map(String) } : {};
 }
 
 function cartOfferTermsFields(data) {
@@ -345,11 +350,21 @@ function cartOfferTermsFields(data) {
 function cartOfferLocalQuote() {
   const offer = cartOfferForUser();
   const terms = offer?.terms;
-  if (!terms || !state.user?.phone || !(Number(terms.amount) > 0)) return null;
+  if (!terms || !state.user?.phone || !(terms.type === "delivery" || Number(terms.amount) > 0)) return null;
   const signature = couponCartSignature();
   if (cartOfferError && cartOfferAutoSignature === signature) return null;
   const items = cartItems();
   if (!items.length) return null;
+  // توصيل مجاني: الخصم = رسوم التوصيل، لطلبات التوصيل فقط.
+  if (terms.type === "delivery") {
+    const sub = cartOfferFils(subtotal()), fee = cartOfferFils(deliveryFee());
+    if (state.mode !== "delivery" || fee <= 0) return null;
+    return {
+      ok: true, local: true, signature, cartOffer: offer.token,
+      subtotal: sub / 1000, deliveryFee: fee / 1000, discount: fee / 1000, total: sub / 1000,
+      coupon: { cartOffer: true, freeDelivery: true, code: offer.code, revision: offer.revision, labelAr: "توصيل مجاني", labelEn: "Free delivery", termsAr: offer.termsAr, termsEn: offer.termsEn, discount: fee / 1000 }
+    };
+  }
   const catalogType = items.some(({ product }) => catalogTypeOf(product) === "restaurant") ? "restaurant" : "bakery";
   if (terms.catalogType && terms.catalogType !== "all" && terms.catalogType !== catalogType) return null;
   if (terms.fulfillment && terms.fulfillment !== "all" && terms.fulfillment !== state.mode) return null;
@@ -417,6 +432,8 @@ function quoteCartOffer(offer, blockPay = true) {
     if (/استخدام|انتهت|خاص بحساب|غير صحيح|إيقاف/.test(cartOfferError)) { cartOfferEnded(); return false; }
     // خصم المنتج والمنتج مو بالسلة: الدفع عادي بدون خصم وبدون رسالة خطأ.
     if (cartOfferIsProduct(offer) && /المنتج المشمول/.test(cartOfferError)) { cartOfferError = ""; cartOfferRefreshTotals(); return false; }
+    // توصيل مجاني والطلب استلام: الدفع عادي بدون رسالة خطأ.
+    if (cartOfferIsDelivery(offer) && /طلبات التوصيل فقط|رسوم توصيل/.test(cartOfferError)) { cartOfferError = ""; cartOfferRefreshTotals(); return false; }
     cartOfferRefreshTotals();
     throw error;
   });
@@ -428,6 +445,7 @@ function cartOfferPendingRow() {
   const offer = cartOfferForUser();
   if (!offer || !state.user?.phone || cartOfferError) return "";
   if (cartOfferIsProduct(offer) && !cartItems().some(({ product: item }) => cartOfferProductIds().includes(String(item.id)))) return "";
+  if (cartOfferIsDelivery(offer) && state.mode !== "delivery") return "";
   return `<div class="checkout-confirm-total-row coupon-saving cart-offer-saving cart-offer-pending" role="status"><span>${escapeHtml(cartOfferLabel(offer))}</span><strong>${cartOfferText("جارٍ تطبيق الخصم…", "Applying discount…")}</strong></div>`;
 }
 
@@ -437,6 +455,7 @@ async function cartOfferGateBeforePay(proceed) {
   if (!offer || !state.user?.phone || currentCheckoutCoupon()?.coupon?.cartOffer) return proceed();
   // خصم منتج والمنتج مو بالسلة: لا ننتظر شيئاً.
   if (cartOfferIsProduct(offer) && !cartItems().some(({ product: item }) => cartOfferProductIds().includes(String(item.id)))) return proceed();
+  if (cartOfferIsDelivery(offer) && state.mode !== "delivery") return proceed();
   let applied = false;
   try { applied = await quoteCartOffer(offer); } catch {}
   if (applied && currentCheckoutCoupon()?.coupon?.cartOffer) return proceed();
@@ -472,7 +491,7 @@ function renderCartOfferBanner() {
     document.body.append(banner);
   }
   banner.setAttribute("aria-label", cartOfferText("أكمل الدفع قبل انتهاء خصم السلة", "Checkout before the cart discount ends"));
-  banner.innerHTML = `<span>${cartOfferText("قم بإتمام الدفع قبل:", "Checkout within:")}</span><strong data-cart-offer-countdown dir="ltr">${cartOfferRemaining(offer)}</strong><small>${cartOfferText("للاستفادة من الخصم", "to keep your discount")}</small>`;
+  banner.innerHTML = `<span>${cartOfferText("قم بإتمام الدفع قبل:", "Checkout within:")}</span><strong data-cart-offer-countdown dir="ltr">${cartOfferRemaining(offer)}</strong><small>${cartOfferIsDelivery(offer) ? cartOfferText("للاستفادة من التوصيل المجاني", "to keep free delivery") : cartOfferText("للاستفادة من الخصم", "to keep your discount")}</small>`;
   startCartOfferCountdown();
 }
 
