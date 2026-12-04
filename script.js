@@ -3794,8 +3794,14 @@ function renderCheckout() {
   else if (state.step === 2) renderDelivery();
   else if (state.step === 3) renderDeliveryTime();
   else if (state.step === PRECAUTION_STEP) renderPrecautionStep();
-  else renderConfirmation();
+  else {
+    // كل دخول جديد لصفحة الدفع يبدأ على كي نت/Apple Pay، مو على آخر اختيار محفوظ.
+    if (lastCheckoutStep !== state.step && !currentPayShare()) state.paymentMethod = "";
+    renderConfirmation();
+  }
+  lastCheckoutStep = state.step;
 }
+var lastCheckoutStep = 0;
 
 // الصنف بسعره قبل الخصم، والفرق سطر تحت الإجمالي: «خصم الجمعة البيضاء» لعروض الغلاف، و«خصم» لأي منتج بسعر قبل وبعد.
 // فقط المنتجات اللي سعرها ما تغيّره الخيارات (نفس شرط السيرفر).
