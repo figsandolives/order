@@ -626,7 +626,34 @@ function isCurrentCatalog(entry) {
 }
 
 function productName(product) {
-  return state.lang === "ar" ? product.name : (product.nameEn || product.name);
+  const base = state.lang === "ar" ? product.name : (product.nameEn || product.name);
+  return [base, ...filteredNameSuffixes(product)].filter(Boolean).join(" ");
+}
+
+// داخل الغلاف المفلتر: الخيار الإلزامي اللي الغلاف حدّد له خيار واحد بس (مثل عجينة اللوز للكيتو)
+// ينضاف لاسم المنتج في البطاقة وصفحة المنتج ونافذة الخيارات، بنفس ما ينضاف لاسمه في السلة.
+function filteredNameSuffixes(item) {
+  if (!item || typeof activeFilteredCover !== "function" || !activeFilteredCover()) return [];
+  const config = productOptions(item);
+  if (config?.detailsLine) return [];
+  const label = option => state.lang === "ar" ? option.nameAr : (option.nameEn || option.nameAr);
+  const flow = productSelectionFlow(item);
+  if (flow) {
+    const names = [];
+    for (const step of flow.steps) {
+      if (step.onlyForPieces || step.id === "packaging") break;
+      const allowedIds = filterOptionIds(item.id, step.id);
+      if (!Array.isArray(allowedIds)) break;
+      const choices = step.items.filter(option => allowedIds.includes(String(option.id)));
+      if (choices.length !== 1) break;
+      if (step.required !== false && !step.multiple && !step.distributeQuantity) names.push(label(choices[0]));
+    }
+    return names.filter(Boolean);
+  }
+  if (!config?.required || config.multiple) return [];
+  const optionIds = filterOptionIds(item.id, "options");
+  const allowed = Array.isArray(optionIds) ? config.items.filter(option => optionIds.includes(String(option.id))) : [];
+  return allowed.length === 1 ? [label(allowed[0])].filter(Boolean) : [];
 }
 
 function productDescription(product) {
