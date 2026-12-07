@@ -50,7 +50,8 @@ if (!Array.isArray(catalog.products) || !Array.isArray(catalog.categories) || !A
 
 // نفس فلترة المنصة: الأقسام والمنتجات المفعّلة بس، والمطعم إذا كان شغّال.
 const restaurantEnabled = catalog.restaurantEnabled !== false;
-const categories = catalog.categories.filter(category => category.active !== false && (restaurantEnabled || category.catalogType !== "restaurant"));
+// نسخ المطعم (twinOf) نفس منتجات المخبز بأرقام ثانية: ما تنبني لها صفحات عشان روابط المنتجات تبقى كما هي.
+const categories = catalog.categories.filter(category => category.active !== false && !category.twinOf && (restaurantEnabled || category.catalogType !== "restaurant"));
 const categoryIds = new Set(categories.map(category => String(category.id)));
 const products = catalog.products.filter(item => item.active !== false && categoryIds.has(String(item.category || "")));
 const headings = Array.isArray(catalog.headings) ? catalog.headings : [];
@@ -62,7 +63,7 @@ function coverProducts(cover) {
 }
 const covers = catalog.covers
   .map(cover => ({ ...cover, id: String(cover.id || ""), nameAr: String(cover.nameAr || ""), nameEn: String(cover.nameEn || cover.nameAr || ""), descriptionAr: String(cover.descriptionAr || ""), descriptionEn: String(cover.descriptionEn || cover.descriptionAr || "") }))
-  .filter(cover => cover.id)
+  .filter(cover => cover.id && !cover.twinOf)
   .map(cover => ({ ...cover, list: [...new Map(coverProducts(cover).map(item => [String(item.id), item])).values()] }))
   .filter(cover => cover.list.length);
 // المنتج الموجود في أكثر من غلاف: رابطه الأساسي في أول غلاف (نفس المنصة).
