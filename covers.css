@@ -301,3 +301,6 @@ html.site-choosing #newArrivals{display:none}
 @media (max-width:420px){.site-choice-text b{font-size:1.45rem}.site-choice-go{padding:8px 12px;font-size:.9rem;bottom:auto;top:14px}}
 .side-menu-site-back{font-weight:700}
 html.site-choosing #floatingCart,html.site-choosing #headerCart{visibility:hidden}
+/* صفحة الاختيار: بدون بحث (البحث يبدأ بعد ما يختار المخبز أو المطعم) */
+html.site-choosing #headerSearch{display:none}
+html.site-choosing #homeTools{justify-content:flex-end}
