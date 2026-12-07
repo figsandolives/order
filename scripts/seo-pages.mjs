@@ -14,7 +14,7 @@ const API = arg("api", "https://162-35-27-249.sslip.io/platform-api/catalog");
 const ROOT = path.resolve(arg("root", "."));
 const MANIFEST = path.join(ROOT, "seo-pages.json");
 // أسماء مجلدات موجودة في الموقع أصلاً، ما نكتب فوقها.
-const RESERVED = new Set(["en", "qr", "rest", "invoice-share", "cart", "offer", "scripts", "assets", "edara", "local-data", ".github", "404.html", "index.html"]);
+const RESERVED = new Set(["en", "b", "r", "qr", "rest", "invoice-share", "cart", "offer", "scripts", "assets", "edara", "local-data", ".github", "404.html", "index.html"]);
 const BRAND_AR = "مخبز التين والزيتون";
 const BRAND_EN = "Figs & Olives Bakery";
 
@@ -263,6 +263,8 @@ for (const [slug, id] of Object.entries(RENAMED_PRODUCT_SLUGS)) {
 }
 
 for (const [dir, html] of redirects) if (!pages.has(dir) && !RESERVED.has(dir)) pages.set(dir, html);
+// /b/ = المخبز و /r/ = المطعم: نفس المنصة، والصفحة تفتح الموقع المختار مباشرة.
+for (const dir of ["b", "r"]) pages.set(dir, template);
 
 // امسح الصفحات القديمة اللي انشالت (من القائمة السابقة بس، ما نلمس غيرها).
 const previous = fs.existsSync(MANIFEST) ? JSON.parse(fs.readFileSync(MANIFEST, "utf8")) : [];

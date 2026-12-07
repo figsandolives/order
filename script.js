@@ -379,6 +379,15 @@ const DEFAULT_APPEARANCE = Object.freeze({
   heroTitle: "",
   heroBadges: []
 });
+// /b/ و /r/ (والنسخة الإنجليزية /en/b/ و /en/r/): يفتح الموقع مباشرة بدون صفحة الاختيار.
+function siteFromPath() {
+  const match = location.pathname.match(/^\/(?:en\/)?([br])(?:\/|$)/i);
+  return match ? (match[1].toLowerCase() === "r" ? "restaurant" : "bakery") : "";
+}
+// الرئيسية نفسها (بدون غلاف أو منتج أو فلتر): تعرض الاختيارين دايماً.
+function isSiteChoicePath() {
+  return /^\/(?:en\/?)?(?:index\.html)?$/i.test(location.pathname) && !/[?&](?:cover|filter|picker)=?/.test(location.search) && !location.hash.startsWith("#product=");
+}
 function entryCatalogType() {
   return /^\/rest(?:\/|$)/.test(window.location.pathname) ? "restaurant" : "bakery";
 }
@@ -387,7 +396,13 @@ const state = {
   products: [], categories: [], headings: [], areas: [], cart: loadUserCart(initialUser), search: "", activeCategory: "all", activeHeadingId: "", activeSubheadingId: "",
   catalogType: entryCatalogType(),
   // «اطلب من المخبز» أو «اطلب من المطعم»: يختاره الزائر أول ما يدخل، ويبقى طول الزيارة.
-  site: (() => { try { const value = sessionStorage.getItem("figsSite"); return value === "restaurant" || value === "bakery" ? value : ""; } catch { return ""; } })(),
+  // figsolives.online = الاختيارين، /b = المخبز، /r = المطعم. صفحات الأغلفة والمنتجات تكمل على آخر اختيار.
+  site: (() => {
+    const fromPath = siteFromPath();
+    if (fromPath) { try { sessionStorage.setItem("figsSite", fromPath); } catch { /* بدون تخزين */ } return fromPath; }
+    if (isSiteChoicePath()) return "";
+    try { const value = sessionStorage.getItem("figsSite"); return value === "restaurant" || value === "bakery" ? value : ""; } catch { return ""; }
+  })(),
   restaurantEnabled: true,
   // صفحات الأغلفة والمنتجات المولّدة تحدد لغتها (رابط إنجليزي يفتح بالإنجليزي).
   // الموقع يفتح بالعربي دايماً؛ صفحات /en/ لمحركات البحث بس، وزر اللغة يغير الزيارة الحالية.
@@ -2244,6 +2259,7 @@ document.addEventListener("click", event => {
   if (!button) return;
   event.preventDefault();
   setSite(button.dataset.siteChoice);
+  history.pushState({ cover: "" }, "", `${siteHomePath()}${keptSearch()}`);
   refreshSiteView();
   window.scrollTo({ top: 0, behavior: "auto" });
 });
@@ -2251,6 +2267,7 @@ document.addEventListener("click", event => {
 function returnToSiteChoice() {
   setSite("");
   if (activeCover()) openCover("");
+  else history.pushState({ cover: "" }, "", `${APP_BASE}${keptSearch()}`);
   refreshSiteView();
   window.scrollTo({ top: 0, behavior: "auto" });
 }
@@ -2369,8 +2386,11 @@ function routeSegments() {
   const base = decodeURIComponent(APP_BASE);
   if (path.startsWith(base)) path = path.slice(base.length);
   const segments = path.split("/").map(part => part.trim().toLowerCase()).filter(Boolean).filter(part => !/\.html?$/i.test(part));
-  return segments[0] === "en" ? segments.slice(1) : segments;
+  const rest = segments[0] === "en" ? segments.slice(1) : segments;
+  return rest[0] === "b" || rest[0] === "r" ? rest.slice(1) : rest;
 }
+// رابط الصفحة الرئيسية للموقع المختار: /b/ أو /r/، وبدون اختيار: الرئيسية.
+function siteHomePath() { return `${APP_BASE}${state.site === "restaurant" ? "r/" : state.site === "bakery" ? "b/" : ""}`; }
 function coverFromSegment(segment) {
   if (!segment) return null;
   const matches = cover => cover.id.toLowerCase() === segment || coverSlug(cover) === segment || (!cover.twinOf && (slugify(cover.nameAr) === segment || slugify(cover.nameEn) === segment));
@@ -2399,7 +2419,7 @@ function productNeedsCover(item) {
   return sharedSlugCache.slugs.has(slug);
 }
 function prettyPath(cover, item = null, category = null) {
-  if (!cover) return APP_BASE;
+  if (!cover) return siteHomePath();
   if (!item && category) return `${APP_BASE}${coverSlug(cover)}/${categorySlug(category)}/`;
   // الشرطة بالآخر تطابق مجلدات الصفحات المولّدة، فما يصير تحويل من GitHub.
   // المنتج رابطه باسمه بس، إلا لو اسمه نفس اسم غلاف (نادر) فيبقى تحت غلافه.
@@ -2448,7 +2468,7 @@ function syncPrettyUrl(mode = "replace") {
   // أول قسم = بداية الغلاف، فيبقى رابط الغلاف نفسه (/الغلاف/)؛ باقي الأقسام لها رابطها الخاص.
   const firstSection = document.querySelector("[data-category-section]")?.dataset.categorySection;
   const section = !detail && cover && state.activeCategory !== "all" && state.activeCategory !== firstSection ? (state.categories || []).find(category => category.id === state.activeCategory) || null : null;
-  const path = detail && !cover ? `${APP_BASE}${keptSearch()}#product=${encodeURIComponent(detail.id)}` : `${prettyPath(cover, detail, section)}${keptSearch()}`;
+  const path = detail && !cover ? `${siteHomePath()}${keptSearch()}#product=${encodeURIComponent(detail.id)}` : `${prettyPath(cover, detail, section)}${keptSearch()}`;
   const current = `${location.pathname}${location.search}${location.hash}`;
   if (decodeURIComponent(current) === decodeURIComponent(path)) return;
   history[mode === "push" ? "pushState" : "replaceState"]({ cover: state.activeCoverId, product: state.detailProductId || "", catalogScrollPosition }, "", path);
@@ -2475,7 +2495,15 @@ function openCover(coverId, { push = true } = {}) {
   // The covers grid may still be laying out: settle the position once more.
   if (top) setTimeout(() => { if (!activeCover()) window.scrollTo({ top, behavior: "auto" }); }, 60);
 }
-window.addEventListener("popstate", () => openCover(coverIdFromUrl(), { push: false }));
+window.addEventListener("popstate", () => {
+  const coverId = coverIdFromUrl();
+  // رجوع المتصفح بين الاختيارين و /b/ و /r/.
+  if (!coverId && !productFromRoute()) {
+    const site = siteFromPath() || (isSiteChoicePath() ? "" : state.site);
+    if (site !== state.site) { setSite(site); if (!activeCover()) refreshSiteView(); }
+  }
+  openCover(coverId, { push: false });
+});
 
 document.addEventListener("click", event => {
   const tile = event.target.closest("[data-cover-open]");
