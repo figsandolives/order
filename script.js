@@ -2192,6 +2192,8 @@ function renderCatalogWorlds() {
   if (PICKER_MODE) { host.classList.add("hidden"); host.innerHTML = ""; return; }
   const choose = !activeCover() && needsSiteChoice();
   document.documentElement.classList.toggle("site-choosing", choose);
+  // الشعار فوق: في المخبز اسم المخبز بس، وفي المطعم اسم المطعم بس؛ صفحة الاختيار تعرض الاثنين.
+  document.documentElement.dataset.site = choose ? "" : currentSite();
   const covers = activeCover() ? [] : visibleCovers();
   host.classList.toggle("hidden", !covers.length && !choose);
   const markup = choose ? siteChooserMarkup() : covers.length ? `<div class="catalog-worlds-grid">${covers.map(coverTileMarkup).join("")}</div>` : "";

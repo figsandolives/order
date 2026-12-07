@@ -304,3 +304,8 @@ html.site-choosing #floatingCart,html.site-choosing #headerCart{visibility:hidde
 /* صفحة الاختيار: بدون بحث (البحث يبدأ بعد ما يختار المخبز أو المطعم) */
 html.site-choosing #headerSearch{display:none}
 html.site-choosing #homeTools{justify-content:flex-end}
+/* اسم الموقع فوق: المخبز أو المطعم حسب الاختيار */
+html[data-site="bakery"] .header-title-second{display:none}
+html[data-site="restaurant"] .header-title > strong,html[data-site="restaurant"] .header-title-second i{display:none}
+html[data-site="bakery"] .header-title > strong,html[data-site="restaurant"] .header-title-second strong{font-size:clamp(19px,2vw,24px);font-weight:900;color:#18352a}
+@media (max-width:760px){html[data-site="bakery"] .header-title > strong,html[data-site="restaurant"] .header-title-second strong{font-size:18px}}
