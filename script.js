@@ -2208,12 +2208,27 @@ const SITE_CHOICES = [
   { site: "restaurant", ar: ["اطلب من المطعم", "فرع أبو الحصانية"], en: ["Order from the restaurant", "Abu Al Hasaniya branch"],
     icon: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 3v6.2a3.2 3.2 0 0 0 6.4 0V3M7.6 3v5.2M9.8 3v5.2M8.7 12.4V21M17.2 3v18M17.2 3c2.3 1.5 2.3 6.3 0 7.8h-2.1"/></svg>` }
 ];
-// أول ما يدخل الزائر: زرين تحت بعض، وكل زر موقع مستقل بسلته (نفس الحساب).
+// أول ما يدخل الزائر: بطاقتين كبار تحت بعض بصورة من كل موقع، وكل بطاقة موقع مستقل بسلته (نفس الحساب).
+const SITE_CHOICE_COVERS = { bakery: ["cover-bread", "cover-pastries"], restaurant: ["rt-cover-breakfast", "rt-cover-lunch", "rt-cover-starters"] };
+function siteChoiceImage(site) {
+  const list = siteCovers(site).filter(cover => cover.image && cover.imageMode !== "animated" && !cover.video);
+  const preferred = SITE_CHOICE_COVERS[site].map(id => list.find(cover => cover.id === id)).find(Boolean);
+  return (preferred || list[0])?.image || "";
+}
 function siteChooserMarkup() {
-  return `<div class="site-chooser">${SITE_CHOICES.map(choice => {
-    const [title, branch] = state.lang === "ar" ? choice.ar : choice.en;
-    return `<button type="button" class="site-choice ${choice.site}" data-site-choice="${choice.site}"><span class="site-choice-icon">${choice.icon}</span><span class="site-choice-text"><b>${escapeHtml(title)}</b><small>${escapeHtml(branch)}</small></span><i aria-hidden="true">${state.lang === "ar" ? "‹" : "›"}</i></button>`;
-  }).join("")}</div>`;
+  const ar = state.lang === "ar";
+  return `<div class="site-chooser">
+    <h2 class="site-chooser-title">${ar ? "من وين تبي تطلب؟" : "Where would you like to order from?"}</h2>
+    ${SITE_CHOICES.map(choice => {
+      const [title, branch] = ar ? choice.ar : choice.en;
+      const image = siteChoiceImage(choice.site);
+      return `<button type="button" class="site-choice ${choice.site}" data-site-choice="${choice.site}">
+        ${image ? `<img src="${escapeHtml(image)}" alt="" decoding="async">` : ""}
+        <span class="site-choice-text"><b>${escapeHtml(title)}</b><small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/></svg>${escapeHtml(branch)}</small></span>
+        <span class="site-choice-go">${ar ? "ابدأ الطلب" : "Start order"} <i aria-hidden="true">${ar ? "‹" : "›"}</i></span>
+      </button>`;
+    }).join("")}
+  </div>`;
 }
 function refreshSiteView() {
   state.activeCategory = "all"; state.activeHeadingId = ""; state.activeSubheadingId = "";
