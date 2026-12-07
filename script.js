@@ -2163,7 +2163,7 @@ function renderNewArrivals() {
   $("#newArrivalsTitle").textContent = state.lang === "ar" ? "جديدنا" : "What's new";
   const markup = items.map(item => {
     const cover = coverForProduct(item.id);
-    const href = cover ? `${prettyPath(cover, item)}${keptSearch()}` : `${APP_BASE}${keptSearch()}#product=${encodeURIComponent(item.id)}`;
+    const href = cover ? `${prettyPath(cover, item)}${keptSearch()}` : `${siteHomePath()}${keptSearch()}#product=${encodeURIComponent(item.id)}`;
     const image = productImages(item)[0];
     const id = escapeHtml(item.id);
     return `<article class="new-arrival" role="listitem">
@@ -2359,7 +2359,12 @@ function slugify(text) {
 }
 // أحرف إنجليزية وأرقام بس، عشان الرابط ما يتحول لرموز % لما ينسخ.
 function asciiSlug(text) { return slugify(text).normalize("NFKD").replace(/[^a-z0-9-]+/g, "").replace(/-+/g, "-").replace(/^-|-$/g, ""); }
-function coverSlug(cover) { return `${cover.twinOf ? "r-" : ""}${asciiSlug(cover.nameEn) || String(cover.twinOf || cover.id).toLowerCase()}`; }
+function coverSlug(cover) { return `${cover.twinOf ? "r-" : ""}${coverPathSlug(cover)}`; }
+// داخل /b/ أو /r/ الغلاف باسمه بدون «r-» (نسخة المطعم /r/lunch/ مو /r-lunch/).
+function coverPathSlug(cover) { return asciiSlug(cover.nameEn) || String(cover.twinOf || cover.id).toLowerCase(); }
+function sitePrefix(site) { return site === "restaurant" ? "r/" : site === "bakery" ? "b/" : ""; }
+// الموقع اللي يقرا منه الرابط الحالي: /b/ أو /r/ بالرابط. الروابط القديمة بدونها كانت للمخبز (والمطعم «r-»).
+function routeSite() { return siteFromPath() || "bakery"; }
 function productSlug(item) { return asciiSlug(item.nameEn) || String(item.id).toLowerCase(); }
 // رابط القسم داخل الغلاف: /اسم-الغلاف/اسم-القسم/ (بالإنجليزي)، يتغير وانت تنزل بين الأقسام.
 function categorySlug(category) { return asciiSlug(category.nameEn) || String(category.id).toLowerCase(); }
@@ -2393,8 +2398,8 @@ function routeSegments() {
 function siteHomePath() { return `${APP_BASE}${state.site === "restaurant" ? "r/" : state.site === "bakery" ? "b/" : ""}`; }
 function coverFromSegment(segment) {
   if (!segment) return null;
-  const matches = cover => cover.id.toLowerCase() === segment || coverSlug(cover) === segment || (!cover.twinOf && (slugify(cover.nameAr) === segment || slugify(cover.nameEn) === segment));
-  return siteCovers().find(matches) || (state.covers || []).find(matches) || null;
+  const matches = cover => cover.id.toLowerCase() === segment || coverSlug(cover) === segment || coverPathSlug(cover) === segment || (!cover.twinOf && (slugify(cover.nameAr) === segment || slugify(cover.nameEn) === segment));
+  return siteCovers(routeSite()).find(matches) || (state.covers || []).find(matches) || null;
 }
 function productFromSegment(cover, segment) {
   if (!cover || !segment) return null;
@@ -2420,11 +2425,13 @@ function productNeedsCover(item) {
 }
 function prettyPath(cover, item = null, category = null) {
   if (!cover) return siteHomePath();
-  if (!item && category) return `${APP_BASE}${coverSlug(cover)}/${categorySlug(category)}/`;
+  // كل روابط المخبز تحت /b/ وكل روابط المطعم تحت /r/.
+  const base = `${APP_BASE}${sitePrefix(coverSite(cover))}`;
+  if (!item && category) return `${base}${coverPathSlug(cover)}/${categorySlug(category)}/`;
   // الشرطة بالآخر تطابق مجلدات الصفحات المولّدة، فما يصير تحويل من GitHub.
   // المنتج رابطه باسمه بس، إلا لو اسمه نفس اسم غلاف (نادر) فيبقى تحت غلافه.
-  if (item) return productNeedsCover(item) ? `${APP_BASE}${coverSlug(cover)}/${productSlug(item)}/` : `${APP_BASE}${productSlug(item)}/`;
-  return `${APP_BASE}${coverSlug(cover)}/`;
+  if (item) return productNeedsCover(item) ? `${base}${coverPathSlug(cover)}/${productSlug(item)}/` : `${base}${productSlug(item)}/`;
+  return `${base}${coverPathSlug(cover)}/`;
 }
 // Query parameters other than the old cover/filter ones stay on the address.
 function keptSearch() {
@@ -2438,7 +2445,7 @@ function productFromRoute() {
   const segments = routeSegments();
   if (segments.length > 1) return productFromSegment(coverFromSegment(segments[0]), segments[1]);
   if (!segments[0] || coverFromSegment(segments[0])) return null;
-  for (const cover of [...siteCovers(), ...(state.covers || [])]) { const found = productFromSegment(cover, segments[0]); if (found) return found; }
+  for (const cover of [...siteCovers(routeSite()), ...(state.covers || [])]) { const found = productFromSegment(cover, segments[0]); if (found) return found; }
   return null;
 }
 function coverIdFromUrl() {
@@ -5674,6 +5681,13 @@ function applyCatalog(catalog, cache = true, fromServer = false) {
   }
   if (!state.productFilters.some(filter => filter.id === state.activeProductFilterId)) state.activeProductFilterId = "";
   state.products = applyRestaurantProductImages(visibleProducts);
+  // رابط قديم بدون /b/ أو /r/: يفتح على الموقع اللي فيه الغلاف أو المنتج (المخبز أول، و«r-» للمطعم).
+  if (!catalogReady && !PICKER_MODE && !siteFromPath() && !isSiteChoicePath()) {
+    const before = state.site, first = /^r-/.test(routeSegments()[0] || "") ? "restaurant" : "bakery";
+    const found = [first, first === "bakery" ? "restaurant" : "bakery"].find(site => { state.site = site; return coverIdFromUrl(); });
+    setSite(found || before);
+    if (found) state.activeCoverId = coverIdFromUrl();
+  }
   state.areas = Array.isArray(catalog?.deliveryAreas) ? catalog.deliveryAreas : [];
   if (state.area) {
     const currentAreaName = state.area.name || state.area.nameAr;
