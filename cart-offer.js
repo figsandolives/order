@@ -288,8 +288,26 @@ async function claimCartOffer(token) {
     // المنتج خلف الاحتفال في مكانه، وعليه الشريط والسعر بعد الخصم.
     cartOfferRevealProduct(item.id, { smooth: false });
     showProductOfferSheet(stored, item);
-  } else showCartOfferSheet(stored);
+  } else {
+    cartOfferOpenCartSite();
+    showCartOfferSheet(stored);
+  }
   renderCartOfferBanner();
+}
+
+// رابط السلة يفتح المخبز (/b/)؛ إذا كانت السلة كلها من المطعم نوديه للمطعم (/r/) عشان يشوف سلته.
+function cartOfferOpenCartSite() {
+  if (typeof setSite !== "function" || typeof currentSite !== "function" || (typeof activeCover === "function" && activeCover())) return;
+  const sites = Object.entries(state.cart || {}).map(([key, value]) => product(String((value && typeof value === "object" && value.productId) || key.split("::")[0])))
+    .filter(Boolean).map(catalogTypeOf);
+  const here = currentSite();
+  if (!sites.length || sites.includes(here)) return;
+  const other = here === "bakery" ? "restaurant" : "bakery";
+  if (other === "restaurant" && !state.restaurantEnabled) return;
+  setSite(other);
+  history.replaceState(history.state, "", `${siteHomePath()}${location.search}${location.hash}`);
+  if (typeof renderCatalogWorlds === "function") renderCatalogWorlds();
+  refreshSiteView();
 }
 
 // صفحة التأكيد أثناء مدة الخصم: لا خانة كوبون؛ فقط «خصم السلة» + الشروط والأحكام + العداد.

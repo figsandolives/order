@@ -11,7 +11,9 @@ if (PICKER_MODE) document.documentElement.classList.add("picker-mode");
   const offer = new URLSearchParams(location.search).get("offer");
   if (!offer || PICKER_MODE) return;
   const base = document.querySelector("base")?.getAttribute("href") || "/";
-  history.replaceState(null, "", `${base.endsWith("/") ? base : `${base}/`}?offer=${encodeURIComponent(offer)}`);
+  // نبقى في /b/ أو /r/ عشان ما تطلع شاشة الاختيار بين المخبز والمطعم.
+  const sitePrefix = (location.pathname.match(/^\/(?:en\/)?[br]\//i) || [""])[0];
+  history.replaceState(null, "", `${sitePrefix || (base.endsWith("/") ? base : `${base}/`)}?offer=${encodeURIComponent(offer)}`);
 })();
 const orderingApiBaseUrl = String(orderingConfig.apiBaseUrl || "").replace(/\/+$/, "");
 let customerSessionToken = localStorage.getItem("figsOlivesCustomerSession") || "";

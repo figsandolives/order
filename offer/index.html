@@ -17,7 +17,9 @@
     // رابط خصم المنتج من رسالة الواتساب (احتياطي لما ما تكون للمنتج صفحة): صفحة صغيرة لمعاينة الرابط بالشعار، ثم تنقل للمتجر.
     (function () {
       var token = (new URLSearchParams(location.search).get("c") || "").toUpperCase();
-      location.replace(/^[A-Z0-9]{16}$/.test(token) ? "/?offer=" + token : "/");
+      // s=r: تصفح المطعم أكثر، يفتح المطعم؛ غير كذا المخبز.
+      var site = new URLSearchParams(location.search).get("s") === "r" ? "/r/" : "/b/";
+      location.replace(/^[A-Z0-9]{16}$/.test(token) ? site + "?offer=" + token : site);
     })();
   </script>
 </head>
