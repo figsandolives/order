@@ -285,7 +285,7 @@ html.picker-mode .product-card.picker-selected::after{top:8px;inset-inline-end:8
 @media (prefers-reduced-motion:reduce){.cover-photo-strip-track{animation-duration:180s}}
 
 /* ---------- أول الدخول: «اطلب من المخبز» و«اطلب من المطعم» ---------- */
-html.site-choice #newArrivals{display:none}
+html.site-choosing #newArrivals{display:none}
 .site-chooser{display:grid;gap:16px;max-width:620px;margin:4px auto 0}
 .site-chooser-title{margin:0 4px 2px;font-size:1.35rem;font-weight:700;color:#194433;text-align:center}
 .site-choice{position:relative;display:block;width:100%;height:clamp(200px,52vw,280px);padding:0;border:0;border-radius:26px;overflow:hidden;background:#194433;color:#fff;font:inherit;text-align:start;cursor:pointer;box-shadow:0 12px 30px rgba(25,68,51,.22);transition:transform .15s ease}
@@ -300,4 +300,4 @@ html.site-choice #newArrivals{display:none}
 .site-choice-go i{font-style:normal;font-size:1.3rem;line-height:1}
 @media (max-width:420px){.site-choice-text b{font-size:1.45rem}.site-choice-go{padding:8px 12px;font-size:.9rem;bottom:auto;top:14px}}
 .side-menu-site-back{font-weight:700}
-html.site-choice #floatingCart,html.site-choice #headerCart{visibility:hidden}
+html.site-choosing #floatingCart,html.site-choosing #headerCart{visibility:hidden}
