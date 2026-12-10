@@ -2492,6 +2492,9 @@ function openCover(coverId, { push = true } = {}) {
   state.activeCoverId = cover ? cover.id : "";
   if (cover && currentSite() !== coverSite(cover)) { setSite(coverSite(cover)); renderCartBar(); syncAllProductQuantityControls(); }
   else if (cover && !state.site) setSite(coverSite(cover));
+  // داخلين من رابط على الرئيسية (مثل خصم المنتج /?offer=): نخلي الخطوة اللي قبل الغلاف /b/ أو /r/،
+  // عشان رجوع المتصفح يرجع للموقع نفسه مو لشاشة الاختيار بين المخبز والمطعم.
+  if (push && cover && isSiteChoicePath()) history.replaceState(history.state, "", `${siteHomePath()}${keptSearch()}`);
   if (push) history.pushState({ cover: state.activeCoverId }, "", `${prettyPath(cover)}${keptSearch()}`);
   // «رجوع» يستخدم رجوع المتصفح بس لما الغلاف انفتح من داخل الموقع (عشان ما يطلع برا الموقع من رابط مباشر).
   coverOpenedInApp = Boolean(cover) && push;
@@ -3294,6 +3297,11 @@ function openProductPage(id, push = true) {
   const trackedProduct = product(id);
   if (trackedProduct) trackStoreEvent("product_click", { productId: trackedProduct.id, productName: trackedProduct.name || trackedProduct.nameEn || "" });
   if (trackedProduct) recordProductView(trackedProduct.id);
+  // أول دخول من رابط منتج مباشر (بدون اختيار سابق): نثبت موقع المنتج، فـ«رجوع» يودي /b/ أو /r/ مو شاشة الاختيار.
+  if (trackedProduct && !state.site && !PICKER_MODE) {
+    setSite(catalogTypeOf(trackedProduct));
+    if (!activeCover()) refreshSiteView(); else { renderCartBar(); syncAllProductQuantityControls(); }
+  }
   if (!state.detailProductId && push) catalogScrollPosition = window.scrollY;
   state.detailProductId = String(id);
   renderProductDetail(id);
