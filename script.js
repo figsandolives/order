@@ -2480,7 +2480,9 @@ function syncPrettyUrl(mode = "replace") {
   const path = detail && !cover ? `${siteHomePath()}${keptSearch()}#product=${encodeURIComponent(detail.id)}` : `${prettyPath(cover, detail, section)}${keptSearch()}`;
   const current = `${location.pathname}${location.search}${location.hash}`;
   if (decodeURIComponent(current) === decodeURIComponent(path)) return;
-  history[mode === "push" ? "pushState" : "replaceState"]({ cover: state.activeCoverId, product: state.detailProductId || "", catalogScrollPosition }, "", path);
+  // inApp: الخطوة انفتحت من داخل الموقع، فـ«رجوع» المنتج يرجع خطوة بالمتصفح بدل ما يكدّس نسخ من الغلاف
+  const inApp = mode === "push" ? Boolean(state.detailProductId) : Boolean(history.state?.inApp && state.detailProductId);
+  history[mode === "push" ? "pushState" : "replaceState"]({ cover: state.activeCoverId, product: state.detailProductId || "", catalogScrollPosition, inApp }, "", path);
 }
 // مكان الصفحة الرئيسية قبل الدخول لغلاف، عشان «رجوع» يرجّع لنفس المكان.
 let homeScrollY = 0;
@@ -5572,7 +5574,9 @@ $("#productDetail").onclick = event => {
     $$(".product-thumbs button").forEach(button => button.classList.toggle("active", button === imageButton));
   }
 };
-$("#productBack").onclick = () => closeProductPage();
+// المنتج المفتوح من داخل الموقع: نرجع خطوة بالمتصفح (يشيل خطوة المنتج)، وإلا كل منتج يخلي نسخة زيادة من الغلاف
+// و«رجوع» الغلاف يحتاج كم ضغطة. الداخل من رابط مباشر: نسكّر الصفحة ونبدّل الرابط بس.
+$("#productBack").onclick = () => { if (history.state?.inApp && history.state?.product === state.detailProductId) history.back(); else closeProductPage(); };
 const closeProductOptionsButton = $("#closeProductOptions");
 const confirmProductOptionsButton = $("#confirmProductOptions");
 const productOptionsModal = $("#productOptionsModal");
