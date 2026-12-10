@@ -5,7 +5,15 @@
   // (تنكتب من صفحة «بيانات المنتجات» بالإدارة). المنتج اللي له n تصير صفحته بهالتصميم.
   const KEYS = ["cal", "fat", "sat", "trans", "chol", "na", "carb", "fib", "sug", "pro"];
   const clean = v => { const x = Number(v); return Number.isFinite(x) && x >= 0 ? Math.round(x * 10) / 10 : 0; };
+  // المنتجات اللي لها خيارات (مثل السمبوسة والفطاير) ما تاخذ هالصفحة حالياً
+  function hasOptions(item) {
+    const o = item && item.options;
+    if (!o || o.enabled === false) return false;
+    const named = list => Array.isArray(list) && list.some(x => x && (x.nameAr || x.nameEn || (Array.isArray(x.items) && x.items.length)));
+    return named(o.items) || named(o.steps);
+  }
   function dataOf(item) {
+    if (hasOptions(item)) return null;
     const info = item && item.info;
     if (!info || !info.n || !Number.isFinite(Number(info.n.cal))) return null;
     const n = {};
@@ -55,7 +63,7 @@
     const copy = root.querySelector(".product-detail-copy");
     if (!copy || copy.querySelector(".nfl-extra")) return;
     const L = lang(), t = T[L], info = (item && item.info) || {};
-    const ing = L === "en" ? (info.ingEn || info.ingAr) : (info.ingAr || info.ingEn);
+    const ing = hasOptions(item) ? "" : (L === "en" ? (info.ingEn || info.ingAr) : (info.ingAr || info.ingEn));
     const box = document.createElement("div");
     box.className = "nfl-extra";
     box.innerHTML = `${ing ? `<h2>${t.ing}</h2><p>${esc(ing)}</p>` : ""}<p class="nfl-origin"><span>${t.origin}</span> ${esc(originOf(item, L))}</p>`;
