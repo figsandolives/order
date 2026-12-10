@@ -1,16 +1,22 @@
 // صفحة المنتج بالمكونات والقيمة الغذائية (تصميم «ب»: حلقة الطاقة + مجموعات ملونة).
 // القيم لكل 100 جم (حجم الحبة يختلف). كل مرة يفتح المنتج: الحلقة ترسم نفسها والأرقام تعد والبطاقات تدخل بالتتابع.
 (function () {
-  const DATA = {
-    "15538": {
-      ingredients: {
-        ar: "طحين القمح الكامل، ماء، روب كامل الدسم، زبدة حيوانية، تمر، زعتر، زيت زيتون، ملح، خميرة طبيعية.",
-        en: "Whole wheat flour, water, full-fat yogurt, butter, dates, zaatar, olive oil, salt, natural sourdough."
-      },
-      // لكل 100 جم
-      n: { cal: 460, fat: 25, sat: 10, trans: 0, chol: 36, na: 190, carb: 58, fib: 7, sug: 10, pro: 10 }
-    }
-  };
+  // البيانات من الكتالوج: product.info = { ingAr, ingEn, originAr, originEn, per: "g"|"ml", n: {cal, fat, ...} }
+  // (تنكتب من صفحة «بيانات المنتجات» بالإدارة). المنتج اللي له n تصير صفحته بهالتصميم.
+  const KEYS = ["cal", "fat", "sat", "trans", "chol", "na", "carb", "fib", "sug", "pro"];
+  const clean = v => { const x = Number(v); return Number.isFinite(x) && x >= 0 ? Math.round(x * 10) / 10 : 0; };
+  function dataOf(item) {
+    const info = item && item.info;
+    if (!info || !info.n || !Number.isFinite(Number(info.n.cal))) return null;
+    const n = {};
+    KEYS.forEach(k => { n[k] = clean(info.n[k]); });
+    return { ingredients: { ar: info.ingAr || info.ingEn || "", en: info.ingEn || info.ingAr || "" }, n, per: info.per === "ml" ? "ml" : "g" };
+  }
+  // بلد المنشأ: مبدئياً الكويت لكل المنتجات
+  function originOf(item, L) {
+    const info = (item && item.info) || {};
+    return L === "en" ? (info.originEn || info.originAr || "Kuwait") : (info.originAr || "الكويت");
+  }
   const DV = { fat: 78, sat: 20, chol: 300, na: 2300, carb: 275, fib: 28, pro: 50 };
   const COLORS = { carb: "#3f6b2a", fat: "#e0a23a", pro: "#c62828" };
   const ROWS = [
@@ -19,8 +25,8 @@
     ["fib", "ألياف غذائية", "Dietary fiber", "g", 1], ["sug", "السكريات", "Sugars", "g", 1], ["pro", "البروتين", "Protein", "g"]
   ];
   const T = {
-    ar: { ing: "المكونات", title: "القيمة الغذائية", per: "لكل 100 جم", cal: "سعرة", calL: "السعرات", carb: "كربوهيدرات", fat: "دهون", pro: "بروتين", sat: "مشبعة", trans: "متحولة", fib: "ألياف", sug: "سكريات", na: "صوديوم", chol: "كوليسترول", g: "جم", mg: "ملجم", hint: "اضغط لعرض الملصق الكامل", full: "المعلومات الغذائية", dvHead: "٪ القيمة اليومية*", note: "* القيم لكل 100 جم. النسبة من الاحتياج اليومي على أساس نظام غذائي من 2000 سعرة.", close: "إغلاق", help: "قرّب بإصبعين أو بعجلة الفأرة، واسحب للتنقل. اضغط مرتين للتكبير.", zin: "تكبير", zout: "تصغير", fit: "ملاءمة", pct: "٪" },
-    en: { ing: "Ingredients", title: "Nutrition", per: "per 100 g", cal: "kcal", calL: "Calories", carb: "Carbs", fat: "Fat", pro: "Protein", sat: "Saturated", trans: "Trans", fib: "Fiber", sug: "Sugars", na: "Sodium", chol: "Cholesterol", g: "g", mg: "mg", hint: "Tap for the full label", full: "Nutrition Facts", dvHead: "% Daily Value*", note: "* Values per 100 g. % Daily Value based on a 2,000 calorie diet.", close: "Close", help: "Pinch or use the mouse wheel to zoom, drag to move. Double-tap to zoom.", zin: "Zoom in", zout: "Zoom out", fit: "Fit", pct: "%" }
+    ar: { ing: "المكونات", origin: "بلد المنشأ", title: "القيمة الغذائية", per: "لكل 100 جم", cal: "سعرة", calL: "السعرات", carb: "كربوهيدرات", fat: "دهون", pro: "بروتين", sat: "مشبعة", trans: "متحولة", fib: "ألياف", sug: "سكريات", na: "صوديوم", chol: "كوليسترول", g: "جم", mg: "ملجم", hint: "اضغط لعرض الملصق الكامل", full: "المعلومات الغذائية", dvHead: "٪ القيمة اليومية*", note: "* القيم لكل 100 جم. النسبة من الاحتياج اليومي على أساس نظام غذائي من 2000 سعرة.", close: "إغلاق", help: "قرّب بإصبعين أو بعجلة الفأرة، واسحب للتنقل. اضغط مرتين للتكبير.", zin: "تكبير", zout: "تصغير", fit: "ملاءمة", pct: "٪" },
+    en: { ing: "Ingredients", origin: "Country of origin", title: "Nutrition", per: "per 100 g", cal: "kcal", calL: "Calories", carb: "Carbs", fat: "Fat", pro: "Protein", sat: "Saturated", trans: "Trans", fib: "Fiber", sug: "Sugars", na: "Sodium", chol: "Cholesterol", g: "g", mg: "mg", hint: "Tap for the full label", full: "Nutrition Facts", dvHead: "% Daily Value*", note: "* Values per 100 g. % Daily Value based on a 2,000 calorie diet.", close: "Close", help: "Pinch or use the mouse wheel to zoom, drag to move. Double-tap to zoom.", zin: "Zoom in", zout: "Zoom out", fit: "Fit", pct: "%" }
   };
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const lang = () => (window.state && state.lang === "en" ? "en" : "ar");
@@ -37,13 +43,33 @@
     return p;
   }
 
+  // «لكل 100 مل» للمشروبات
+  function perText(t, per, L) {
+    if (per !== "ml") return t;
+    const from = L === "ar" ? "100 جم" : "100 g", to = L === "ar" ? "100 مل" : "100 ml";
+    return { ...t, per: t.per.replace(from, to), note: t.note.replace(from, to) };
+  }
+
+  // المنتجات بدون قيم غذائية: نضيف المكونات (لو موجودة) وبلد المنشأ تحت الوصف
+  function plainExtras(item, root) {
+    const copy = root.querySelector(".product-detail-copy");
+    if (!copy || copy.querySelector(".nfl-extra")) return;
+    const L = lang(), t = T[L], info = (item && item.info) || {};
+    const ing = L === "en" ? (info.ingEn || info.ingAr) : (info.ingAr || info.ingEn);
+    const box = document.createElement("div");
+    box.className = "nfl-extra";
+    box.innerHTML = `${ing ? `<h2>${t.ing}</h2><p>${esc(ing)}</p>` : ""}<p class="nfl-origin"><span>${t.origin}</span> ${esc(originOf(item, L))}</p>`;
+    copy.appendChild(box);
+  }
+
   function enhance(item) {
     const root = document.getElementById("productDetail");
     const page = document.getElementById("productPage");
-    const d = item && DATA[String(item.id)];
+    const d = dataOf(item);
     page?.classList.toggle("nfl-mode", Boolean(d));
-    if (!root || !d) return;
-    const L = lang(), t = T[L], n = d.n, e = energy(n);
+    if (!root) return;
+    if (!d) return plainExtras(item, root);
+    const L = lang(), t = perText(T[L], d.per, L), n = d.n, e = energy(n);
     const name = typeof productName === "function" ? productName(item) : item.name;
     const image = (typeof productImages === "function" ? productImages(item)[0] : item.image) || "logo.png";
     const price = typeof productPriceMarkup === "function" ? productPriceMarkup(item) : "";
@@ -56,7 +82,7 @@
       <div class="nfl" dir="${L === "ar" ? "rtl" : "ltr"}">
         <figure class="nfl-media"><img src="${esc(image)}" alt="${esc(name)}"></figure>
         <div class="nfl-title"><h1>${esc(name)}</h1><div class="nfl-price">${price}</div></div>
-        <div class="nfl-ing"><h2>${t.ing}</h2><p>${esc(d.ingredients[L])}</p></div>
+        <div class="nfl-ing">${d.ingredients[L] ? `<h2>${t.ing}</h2><p>${esc(d.ingredients[L])}</p>` : ""}<p class="nfl-origin"><span>${t.origin}</span> ${esc(originOf(item, L))}</p></div>
         <button type="button" class="nfl-card" aria-label="${t.title} — ${t.hint}">
           <span class="nfl-ch"><span class="h">${t.title}</span><span class="per">${t.per}</span></span>
           <span class="nfl-ringrow">
@@ -226,7 +252,7 @@
 
   function openZoom(d, L, name) {
     if (!zv) buildViewer();
-    const t = T[L], n = d.n;
+    const t = perText(T[L], d.per, L), n = d.n;
     returnFocus = document.activeElement;
     zv.dir = L === "ar" ? "rtl" : "ltr";
     zv.setAttribute("aria-label", t.full);
@@ -268,5 +294,5 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initProductPage); else initProductPage();
 
-  window.FigsNutrition = { enhance, has: id => Boolean(DATA[String(id)]) };
+  window.FigsNutrition = { enhance, has: item => Boolean(dataOf(item)) };
 })();

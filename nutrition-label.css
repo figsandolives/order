@@ -152,3 +152,11 @@ html.catalog-booting.boot-product .catalog-worlds,html.catalog-booting.boot-prod
   .sk-pp .a{width:108px;border-radius:22px;max-height:none}
 }
 @media(prefers-reduced-motion:reduce){.sk-pp *{animation:none!important}}
+/* بلد المنشأ */
+.nfl-ing p.nfl-origin{display:flex;align-items:center;gap:6px;margin-top:3px!important;font-size:11.5px!important;font-weight:600}
+.nfl-origin span{font-weight:500;opacity:.8}
+.nfl-origin span::after{content:":"}
+.nfl-extra{margin-top:14px;padding:10px 14px;border-radius:14px;background:#fbeeee;color:#a32424;font-family:"Readex Pro",inherit}
+.nfl-extra h2{margin:0;font-size:12px;font-weight:600}
+.nfl-extra p{margin:2px 0 0!important;font-size:13px;line-height:1.6!important;color:#a32424!important;font-weight:500}
+.nfl-extra p.nfl-origin{display:flex;gap:6px;font-size:12px!important;font-weight:600}
