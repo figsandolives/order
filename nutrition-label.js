@@ -43,6 +43,10 @@
   // رقم يعدّ: data-to (القيمة) + data-d (عدد الخانات العشرية)
   const num = (v, extra = "") => `<b class="nfl-n" data-to="${v}" data-d="${dec(v)}"${extra}>${v}</b>`;
 
+  // كل جزء يتداخل شوي مع اللي بعده (ويلف بعد نقطة البداية) عشان ما يبين أي فراغ بين الألوان
+  const OVERLAP = 0.8;
+  const dash = len => { const l = len > 0 ? Math.min(100, len + OVERLAP) : 0; return `${l} ${100 - l}`; };
+
   function energy(n) {
     const kc = { carb: n.carb * 4, fat: n.fat * 9, pro: n.pro * 4 };
     const total = kc.carb + kc.fat + kc.pro || 1;
@@ -99,7 +103,7 @@
               <span class="glow"></span>
               <svg viewBox="0 0 36 36" aria-hidden="true">
                 <circle cx="18" cy="18" r="15.9" class="trk"/>
-                ${segs.map(s => `<circle cx="18" cy="18" r="15.9" class="seg" pathLength="100" stroke="${COLORS[s.k]}" data-start="${s.start}" data-len="${s.len}" stroke-dasharray="${s.len} 100" stroke-dashoffset="${-s.start}"/>`).join("")}
+                ${segs.map(s => `<circle cx="18" cy="18" r="15.9" class="seg" pathLength="100" stroke="${COLORS[s.k]}" data-start="${s.start}" data-len="${s.len}" stroke-dasharray="${dash(s.len)}" stroke-dashoffset="${-s.start}"/>`).join("")}
               </svg>
               <span class="mid">${num(n.cal, ' class="nfl-n big"')}<small>${t.cal}</small></span>
             </span>
@@ -164,7 +168,7 @@
         const len = Number(s.dataset.len), st = Number(s.dataset.start);
         const local = Math.min(Math.max((t - i * 260) / (RING - 2 * 260), 0), 1);
         const shown = len * easeOut(local);
-        s.setAttribute("stroke-dasharray", `${shown} 100`);
+        s.setAttribute("stroke-dasharray", local >= 1 ? dash(len) : `${shown} ${100 - shown}`);
         s.setAttribute("stroke-dashoffset", `${-st}`);
       });
       const r = Math.min(t / RING, 1);
