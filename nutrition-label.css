@@ -21,9 +21,9 @@ body.detail-open:has(#productPage.nfl-mode) .site-header .header-inner{grid-temp
 .nfl-title h1{margin:0 0 4px;font:600 clamp(18px,2.4vw,30px)/1.4 "Readex Pro","Noto Kufi Arabic",sans-serif;color:var(--nfl-ink);letter-spacing:-.005em}
 .nfl-price{font-weight:700;font-size:clamp(16px,1.6vw,20px);color:var(--nfl-green)}
 .nfl-price *{font-size:inherit!important;margin:0!important}
-.nfl-ing{grid-area:ing;background:var(--nfl-red2);border-radius:16px;padding:8px 12px}
-.nfl-ing h2{margin:0;font-size:11.5px;font-weight:600;color:var(--nfl-red)}
-.nfl-ing p{margin:1px 0 0!important;font-size:12px;line-height:1.6!important;color:var(--nfl-red)!important;font-weight:500}
+.nfl-ing{grid-area:ing;background:var(--nfl-soft);border-radius:16px;padding:8px 12px}
+.nfl-ing h2{margin:0;font-size:11.5px;font-weight:600;color:var(--nfl-mut)}
+.nfl-ing p{margin:1px 0 0!important;font-size:12px;line-height:1.6!important;color:var(--nfl-ink)!important;font-weight:500}
 /* بطاقة القيمة الغذائية */
 .nfl-card{all:unset;box-sizing:border-box;grid-area:card;display:flex;flex-direction:column;gap:8px;cursor:zoom-in;font-family:inherit;color:inherit;-webkit-tap-highlight-color:transparent;border-radius:20px;align-self:start;width:100%}
 .nfl-card:focus-visible{outline:3px solid var(--nfl-green);outline-offset:4px}
@@ -154,9 +154,9 @@ html.catalog-booting.boot-product .catalog-worlds,html.catalog-booting.boot-prod
 @media(prefers-reduced-motion:reduce){.sk-pp *{animation:none!important}}
 /* بلد المنشأ */
 .nfl-ing p.nfl-origin{display:flex;align-items:center;gap:6px;margin-top:3px!important;font-size:11.5px!important;font-weight:600}
-.nfl-origin span{font-weight:500;opacity:.8}
+.nfl-origin span{font-weight:500;color:#6b736c}
 .nfl-origin span::after{content:":"}
-.nfl-extra{margin-top:14px;padding:10px 14px;border-radius:14px;background:#fbeeee;color:#a32424;font-family:"Readex Pro",inherit}
+.nfl-extra{margin-top:14px;padding:10px 14px;border-radius:14px;background:#f5f6f3;color:#6b736c;font-family:"Readex Pro",inherit}
 .nfl-extra h2{margin:0;font-size:12px;font-weight:600}
-.nfl-extra p{margin:2px 0 0!important;font-size:13px;line-height:1.6!important;color:#a32424!important;font-weight:500}
+.nfl-extra p{margin:2px 0 0!important;font-size:13px;line-height:1.6!important;color:#14201a!important;font-weight:500}
 .nfl-extra p.nfl-origin{display:flex;gap:6px;font-size:12px!important;font-weight:600}
