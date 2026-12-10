@@ -1,7 +1,7 @@
 // صفحة المنتج بالمكونات والقيمة الغذائية (تصميم «ب»: حلقة الطاقة + مجموعات ملونة).
 // القيم لكل 100 جم (حجم الحبة يختلف). كل مرة يفتح المنتج: الحلقة ترسم نفسها والأرقام تعد والبطاقات تدخل بالتتابع.
 (function () {
-  // البيانات من الكتالوج: product.info = { ingAr, ingEn, originAr, originEn, per: "g"|"ml", n: {cal, fat, ...} }
+  // البيانات من الكتالوج: product.info = { ingAr, ingEn, originAr, originEn, per: "g"|"ml", perAmount?: رقم (افتراضي 100), n: {cal, fat, ...} }
   // (تنكتب من صفحة «بيانات المنتجات» بالإدارة). المنتج اللي له n تصير صفحته بهالتصميم.
   const KEYS = ["cal", "fat", "sat", "trans", "chol", "na", "carb", "fib", "sug", "pro"];
   const clean = v => { const x = Number(v); return Number.isFinite(x) && x >= 0 ? Math.round(x * 10) / 10 : 0; };
@@ -18,7 +18,7 @@
     if (!info || !info.n || !Number.isFinite(Number(info.n.cal))) return null;
     const n = {};
     KEYS.forEach(k => { n[k] = clean(info.n[k]); });
-    return { ingredients: { ar: info.ingAr || info.ingEn || "", en: info.ingEn || info.ingAr || "" }, n, per: info.per === "ml" ? "ml" : "g" };
+    return { ingredients: { ar: info.ingAr || info.ingEn || "", en: info.ingEn || info.ingAr || "" }, n, per: info.per === "ml" ? "ml" : "g", amount: Number(info.perAmount) > 0 ? clean(info.perAmount) : 100 };
   }
   // بلد المنشأ: مبدئياً الكويت لكل المنتجات
   function originOf(item, L) {
@@ -52,9 +52,10 @@
   }
 
   // «لكل 100 مل» للمشروبات
-  function perText(t, per, L) {
-    if (per !== "ml") return t;
-    const from = L === "ar" ? "100 جم" : "100 g", to = L === "ar" ? "100 مل" : "100 ml";
+  function perText(t, per, L, amount = 100) {
+    if (per !== "ml" && amount === 100) return t;
+    const from = L === "ar" ? "100 جم" : "100 g";
+    const to = `${amount} ${per === "ml" ? (L === "ar" ? "مل" : "ml") : (L === "ar" ? "جم" : "g")}`;
     return { ...t, per: t.per.replace(from, to), note: t.note.replace(from, to) };
   }
 
@@ -77,7 +78,7 @@
     page?.classList.toggle("nfl-mode", Boolean(d));
     if (!root) return;
     if (!d) return plainExtras(item, root);
-    const L = lang(), t = perText(T[L], d.per, L), n = d.n, e = energy(n);
+    const L = lang(), t = perText(T[L], d.per, L, d.amount), n = d.n, e = energy(n);
     const name = typeof productName === "function" ? productName(item) : item.name;
     const image = (typeof productImages === "function" ? productImages(item)[0] : item.image) || "logo.png";
     const price = typeof productPriceMarkup === "function" ? productPriceMarkup(item) : "";
@@ -260,7 +261,7 @@
 
   function openZoom(d, L, name) {
     if (!zv) buildViewer();
-    const t = perText(T[L], d.per, L), n = d.n;
+    const t = perText(T[L], d.per, L, d.amount), n = d.n;
     returnFocus = document.activeElement;
     zv.dir = L === "ar" ? "rtl" : "ltr";
     zv.setAttribute("aria-label", t.full);
