@@ -15,7 +15,7 @@
 .catalog-worlds.video-wait .world-tile::before,
 .catalog-worlds.video-wait .world-tile > *{visibility:hidden}
 .catalog-worlds .world-tile{transition:box-shadow .3s}
-.catalog-worlds:not(.video-wait) .world-tile > *{animation:coverReveal .45s ease both}
+.catalog-worlds:not(.video-wait):not(.revealed) .world-tile > *{animation:coverReveal .45s ease both}
 @keyframes coverReveal{from{opacity:0}to{opacity:1}}
 
 /* صفحة غلاف العروض: الفيديو أعلى الصفحة */

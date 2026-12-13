@@ -2217,12 +2217,19 @@ function renderCatalogWorlds() {
   document.documentElement.classList.toggle("site-choosing", choose);
   // الشعار فوق: في المخبز اسم المخبز بس، وفي المطعم اسم المطعم بس؛ صفحة الاختيار تعرض الاثنين.
   document.documentElement.dataset.site = choose ? "" : currentSite();
-  const covers = activeCover() ? [] : visibleCovers();
+  // داخل غلاف: الأغلفة تنخفي بس (ما تنمسح)، عشان «رجوع» يرجعها مثل ما كانت بدون تحميل الفيديوات والحركات من جديد.
+  if (activeCover()) {
+    host.classList.add("hidden");
+    host.querySelectorAll("video.cover-video").forEach(video => video.pause?.());
+    return;
+  }
+  const covers = visibleCovers();
   host.classList.toggle("hidden", !covers.length && !choose);
   const markup = choose ? siteChooserMarkup() : covers.length ? `<div class="catalog-worlds-grid">${covers.map(coverTileMarkup).join("")}</div>` : "";
   // نفس الأغلفة: ما نعيد بناءها، عشان فيديو الغلاف يكمل تشغيله بدون انقطاع.
-  if (host.dataset.markup === markup) return;
+  if (host.dataset.markup === markup) { observeMotion(); return; }
   host.dataset.markup = markup;
+  host.classList.remove("revealed");
   host.innerHTML = markup;
   holdForCoverVideos(host);
   observeMotion();
@@ -2309,6 +2316,11 @@ function observeMotion() {
 // صفحة التحميل الرمادية تبقى لين تجهز الفيديوات + صور الأغلفة اللي بأول شاشتين، ثم تظهر كلها مع بعض.
 // قبل: الصور كانت تنرسم وهو يتصفح فتطلع الأغلفة وعدد الأصناف بيض لثواني والسكرول يعلق.
 const readyCoverImages = new Set();
+// بعد أول ظهور: «revealed» توقف حركة الظهور، عشان ما تعيد نفسها كل ما ترجع من غلاف.
+function markCoversRevealed(host) {
+  clearTimeout(host._revealTimer);
+  host._revealTimer = setTimeout(() => { if (!host.classList.contains("video-wait")) host.classList.add("revealed"); }, 600);
+}
 function holdForCoverVideos(host) {
   clearTimeout(host._holdTimer);
   const videos = [...host.querySelectorAll("video.cover-video")];
@@ -2321,10 +2333,10 @@ function holdForCoverVideos(host) {
     return box.top < limit && box.bottom > -50 && box.right > -50 && box.left < width + 50;
   });
   const pendingImages = images.filter(img => !readyCoverImages.has(img.src) && !(img.complete && img.naturalWidth));
-  if (!pendingVideos.length && !pendingImages.length) { host.classList.remove("video-wait"); return; }
+  if (!pendingVideos.length && !pendingImages.length) { host.classList.remove("video-wait"); markCoversRevealed(host); return; }
   host.classList.add("video-wait");
   let left = pendingVideos.length + pendingImages.length;
-  const release = () => { clearTimeout(host._holdTimer); host.classList.remove("video-wait"); };
+  const release = () => { clearTimeout(host._holdTimer); host.classList.remove("video-wait"); markCoversRevealed(host); };
   host._holdTimer = setTimeout(release, 6000);
   const step = () => { if (--left <= 0) release(); };
   pendingVideos.forEach(video => {
