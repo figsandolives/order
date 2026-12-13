@@ -2014,7 +2014,6 @@ function coverTileMarkup(cover) {
   return `<a class="world-tile size-${cover.size}${animated ? " is-animated" : ""}${cover.glow ? " is-glow" : ""}" href="${escapeHtml(prettyPath(cover))}" data-cover-open="${escapeHtml(cover.id)}"${cover.hideName ? ` aria-label="${escapeHtml(coverText(cover, "name"))}"` : ""}>
     ${animated ? coverMosaicMarkup(cover) : (cover.image ? `<img src="${escapeHtml(cover.image)}" alt="" loading="lazy" decoding="async">` : "")}
     ${cover.hideName ? "" : `<span class="world-tile-copy"><strong><span style="--name-scale:${cover.nameScale}">${escapeHtml(coverText(cover, "name"))}</span></strong>${coverText(cover, "description") ? `<small>${escapeHtml(coverText(cover, "description"))}</small>` : ""}</span>`}
-    <span class="world-tile-count">${itemsLabel(coverProducts(cover).length)}</span>
   </a>`;
 }
 
@@ -6059,6 +6058,9 @@ $("#sideMenu")?.addEventListener("click", event => {
 });
 document.addEventListener("keydown", event => { if (event.key === "Escape" && !$("#sideMenu")?.classList.contains("hidden")) setSideMenu(false); });
 $("#homeLanguageToggle")?.addEventListener("click", () => setLanguage(state.lang === "ar" ? "en" : "ar"));
+$("#headerLanguageToggle")?.addEventListener("click", () => setLanguage(state.lang === "ar" ? "en" : "ar"));
+// قائمة واتساب بصفحة الخيارين تنقفل لما يضغط برا.
+document.addEventListener("click", event => { $$(".site-chooser-wa[open]").forEach(box => { if (!box.contains(event.target)) box.open = false; }); });
 $("#languageToggle")?.addEventListener("click", () => { if (!$("#sideMenu")?.classList.contains("hidden")) setTimeout(renderSideMenu, 0); });
 $("#brandHome")?.addEventListener("click", event => { event.preventDefault(); if (activeCover()) openCover(""); else window.scrollTo({ top: 0, behavior: "smooth" }); });
 

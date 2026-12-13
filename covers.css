@@ -318,10 +318,30 @@ html[data-site="bakery"] .header-title > strong,html[data-site="restaurant"] .he
 /* صفحة الخيارين: بدون التذييل وبدون زر الواتساب العائم؛ الواتساب تحت الخيارين بالنص */
 html.site-choosing .site-footer{display:none}
 html.site-choosing #whatsappWidget{display:none!important}
-.site-chooser-wa{justify-self:center;display:grid;justify-items:center;gap:10px;margin:6px 0 10px}
+.site-chooser-wa{position:relative;justify-self:center;margin:6px 0 10px}
 .site-chooser-wa summary{list-style:none;display:inline-flex;align-items:center;gap:9px;padding:12px 22px;border-radius:999px;background:#25d366;color:#fff;font-weight:800;font-size:1rem;cursor:pointer;box-shadow:0 10px 24px rgba(22,140,67,.3);-webkit-tap-highlight-color:transparent}
 .site-chooser-wa summary::-webkit-details-marker{display:none}
 .site-chooser-wa summary svg{width:24px;height:24px;fill:currentColor}
 .site-chooser-wa[open] summary{background:#194433;box-shadow:none}
-.site-chooser-wa div{display:grid;gap:7px;width:min(280px,82vw)}
+/* الخيارات تطلع فوق الزر (مثل زر الواتساب العايم) عشان يبين إنه يختار الفرع اللي بيتواصل معه */
+.site-chooser-wa div{position:absolute;z-index:20;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);display:grid;gap:7px;width:min(280px,86vw);padding:9px;border:1px solid #d9e5dc;border-radius:15px;background:#fff;box-shadow:0 16px 34px rgba(23,63,50,.18);animation:chooserWaIn .18s ease-out}
+.site-chooser-wa div::after{content:"";position:absolute;top:100%;left:50%;margin-left:-8px;border:8px solid transparent;border-top-color:#fff}
+@keyframes chooserWaIn{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
 .site-chooser-wa a{display:block;padding:11px 14px;border-radius:12px;background:#f1f7f3;border:1px solid #d9e5dc;color:#194433;font-weight:800;font-size:.95rem;text-align:center;text-decoration:none}
+
+/* زر الترجمة بصف الشعار فوق يسار: بس بصفحة الخيارين (مكان السلة المخفية) */
+.site-header .header-language{display:none}
+html.site-choosing .site-header .header-language,html.catalog-booting.boot-choose .site-header .header-language{display:inline-flex}
+html.site-choosing #headerCart,html.catalog-booting.boot-choose #headerCart{display:none}
+html.site-choosing #homeTools,html.catalog-booting.boot-choose #homeTools{display:none!important}
+@media(max-width:760px){.header-language{height:40px;padding:0 10px;border-radius:12px;font-size:11px;gap:5px}.header-language svg{width:16px;height:16px}}
+
+/* هيكل التحميل للرابط الرئيسي بشكل صفحة الخيارين: عنوان + بطاقتين + زر واتساب */
+.sk-choose{display:none}
+html.catalog-booting.boot-choose .sk-worlds,html.catalog-booting.boot-choose .sk-arrivals,html.catalog-booting.boot-choose #whatsappWidget{display:none!important}
+html.catalog-booting.boot-choose .sk-choose{display:grid;gap:16px;max-width:620px;margin:4px auto 0}
+.sk-choose i{display:block;background:#ebede8;background-image:linear-gradient(100deg,rgba(255,255,255,0) 30%,rgba(255,255,255,.65) 50%,rgba(255,255,255,0) 70%);background-size:220% 100%;background-repeat:no-repeat;animation:skShimmer 1.25s ease-in-out infinite}
+.sk-choose .t{justify-self:center;width:190px;height:32px;margin:14px 0 2px;border-radius:10px}
+.sk-choose .c{height:clamp(200px,52vw,280px);border-radius:26px}
+.sk-choose .w{justify-self:center;width:210px;height:50px;margin:6px 0 10px;border-radius:999px}
+html.catalog-booting.boot-choose .site-footer{display:none}
