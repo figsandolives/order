@@ -81,6 +81,8 @@
     const d = dataOf(item);
     page?.classList.toggle("nfl-mode", Boolean(d));
     if (!root) return;
+    // زر الرجوع الأخضر لكل صفحات المنتجات (كان بس لصفحات السعرات، والباقي فيها زر أبيض زيادة).
+    headerBack(item);
     if (!d) return plainExtras(item, root);
     const L = lang(), t = perText(T[L], d.per, L, d.amount), n = d.n, e = energy(n);
     const name = typeof productName === "function" ? productName(item) : item.name;
@@ -117,7 +119,6 @@
           <span class="nfl-hint">⤢ ${t.hint}</span>
         </button>
       </div>`;
-    headerBack(item);
     const card = root.querySelector(".nfl-card");
     card.onclick = () => openZoom(d, L, name);
     play(root.querySelector(".nfl"));

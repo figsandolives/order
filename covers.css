@@ -178,12 +178,12 @@ body.cover-mode #categories,body.cover-mode #headingNavigation{transition:opacit
   display:flex;
   height:100%;
   width:max-content;
-  animation:coverMosaicMove var(--mosaic-duration,30s) linear infinite;
-  /* تتحرك بس وهي ظاهرة على الشاشة (observeMotion في script.js يحط is-live) */
-  animation-play-state:paused;
+  /* تتحرك بس وهي ظاهرة على الشاشة (observeMotion في script.js يحط is-live).
+     برا الشاشة بدون حركة أصلاً (مو بس متوقفة) عشان ما تاخذ من ذاكرة الرسم وتبطّئ السكرول. */
+  animation:none;
 }
-.cover-mosaic.is-live .cover-mosaic-track{animation-play-state:running}
-.cover-mosaic-row:nth-child(even) .cover-mosaic-track{animation-direction:reverse}
+.cover-mosaic.is-live .cover-mosaic-track{animation:coverMosaicMove var(--mosaic-duration,30s) linear infinite}
+.cover-mosaic.is-live .cover-mosaic-row:nth-child(even) .cover-mosaic-track{animation-direction:reverse}
 .world-tile .cover-mosaic img,
 .world-cover .cover-mosaic img{
   position:static;
@@ -311,3 +311,17 @@ html[data-site="bakery"] .header-title-second{display:none}
 html[data-site="restaurant"] .header-title > strong,html[data-site="restaurant"] .header-title-second i{display:none}
 html[data-site="bakery"] .header-title > strong,html[data-site="restaurant"] .header-title-second strong{font-size:clamp(19px,2vw,24px);font-weight:900;color:#18352a}
 @media (max-width:760px){html[data-site="bakery"] .header-title > strong,html[data-site="restaurant"] .header-title-second strong{font-size:18px}}
+
+/* الهيدر بدون تغبيش الخلفية: التغبيش فوق الأغلفة المتحركة يعيد الرسم كل حركة إصبع ويثقّل السكرول على الجوال */
+.site-header{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#fffefb!important}
+
+/* صفحة الخيارين: بدون التذييل وبدون زر الواتساب العائم؛ الواتساب تحت الخيارين بالنص */
+html.site-choosing .site-footer{display:none}
+html.site-choosing #whatsappWidget{display:none!important}
+.site-chooser-wa{justify-self:center;display:grid;justify-items:center;gap:10px;margin:6px 0 10px}
+.site-chooser-wa summary{list-style:none;display:inline-flex;align-items:center;gap:9px;padding:12px 22px;border-radius:999px;background:#25d366;color:#fff;font-weight:800;font-size:1rem;cursor:pointer;box-shadow:0 10px 24px rgba(22,140,67,.3);-webkit-tap-highlight-color:transparent}
+.site-chooser-wa summary::-webkit-details-marker{display:none}
+.site-chooser-wa summary svg{width:24px;height:24px;fill:currentColor}
+.site-chooser-wa[open] summary{background:#194433;box-shadow:none}
+.site-chooser-wa div{display:grid;gap:7px;width:min(280px,82vw)}
+.site-chooser-wa a{display:block;padding:11px 14px;border-radius:12px;background:#f1f7f3;border:1px solid #d9e5dc;color:#194433;font-weight:800;font-size:.95rem;text-align:center;text-decoration:none}

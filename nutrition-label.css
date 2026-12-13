@@ -1,12 +1,12 @@
 /* صفحة المنتج بالمكونات والقيمة الغذائية — تصميم «ب»: حلقة الطاقة + مجموعات ملونة. شاشة واحدة بدون سكرول. */
 .nfl-mode .product-page-inner{min-height:100%;display:flex;flex-direction:column}
-.nfl-mode .product-back{display:none!important}
-/* زر رجوع الأخضر في الهيدر بدل الأبيض، وشريط السلة فيه الزر بس */
+.product-page .product-back{display:none!important}
+/* زر رجوع الأخضر في الهيدر بدل الأبيض لكل صفحات المنتجات (بسعرات أو بدون)، وشريط السلة فيه الزر بس */
 .nfl-hback{display:none}
-body.detail-open:has(#productPage.nfl-mode) .nfl-hback{display:flex}
-body.detail-open:has(#productPage.nfl-mode) #headerTitle,body.detail-open:has(#productPage.nfl-mode) #headerCover{display:none!important}
-body.detail-open:has(#productPage.nfl-mode) .site-header .side-menu-toggle,body.detail-open:has(#productPage.nfl-mode) .site-header .brand{display:none!important}
-body.detail-open:has(#productPage.nfl-mode) .site-header .header-inner{grid-template-columns:minmax(0,1fr) auto}
+body.detail-open .nfl-hback{display:flex}
+body.detail-open #headerTitle,body.detail-open #headerCover{display:none!important}
+body.detail-open .site-header .side-menu-toggle,body.detail-open .site-header .brand{display:none!important}
+body.detail-open .site-header .header-inner{grid-template-columns:minmax(0,1fr) auto}
 .nfl-hback{justify-content:flex-start!important}
 .nfl-hback .cover-back{cursor:pointer;font-family:inherit}
 .nfl-mode .detail-purchase-bar{grid-template-columns:1fr!important}
