@@ -129,8 +129,7 @@
   margin:6px 0 12px;
   padding:9px 16px 9px 18px;
   border:1px solid #d9e2db;border-radius:999px;
-  background:rgba(255,254,251,.96);
-  backdrop-filter:blur(10px);
+  background:rgba(255,254,251,.97);
   color:#194433;font-weight:900;font-size:13px;text-decoration:none;
   box-shadow:0 8px 24px rgba(16,47,34,.14);
 }
@@ -180,7 +179,10 @@ body.cover-mode #categories,body.cover-mode #headingNavigation{transition:opacit
   height:100%;
   width:max-content;
   animation:coverMosaicMove var(--mosaic-duration,30s) linear infinite;
+  /* تتحرك بس وهي ظاهرة على الشاشة (observeMotion في script.js يحط is-live) */
+  animation-play-state:paused;
 }
+.cover-mosaic.is-live .cover-mosaic-track{animation-play-state:running}
 .cover-mosaic-row:nth-child(even) .cover-mosaic-track{animation-direction:reverse}
 .world-tile .cover-mosaic img,
 .world-cover .cover-mosaic img{

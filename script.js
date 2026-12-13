@@ -700,6 +700,13 @@ function thumbnailUrl(url) {
   return String(url || "").replace(/^(https:\/\/162-35-27-249\.sslip\.io)\/platform-assets\/(orderingPlatform\/catalog\/[^?#]+\.(?:webp|jpe?g|png))$/i, "$1/platform-thumbs/$2");
 }
 
+// نسخة أصغر (240px) للصور الصغيرة جداً على الشاشة (حركة الأغلفة، صور السلة، صور عناوين الأقسام):
+// تحمل أسرع وتاخذ ذاكرة أقل بكثير على الجوال. السيرفر يتجاهل ?s لو ما يدعمه فترجع الصورة العادية.
+function smallThumbnailUrl(url) {
+  const thumb = thumbnailUrl(url);
+  return /\/platform-thumbs\//.test(thumb) ? `${thumb}?s=240` : thumb;
+}
+
 function branchField(branch, field) {
   return branch[`${field}${state.lang === "ar" ? "Ar" : "En"}`] || branch[`${field}Ar`];
 }
@@ -1976,10 +1983,10 @@ function normalizeCoverMosaic(value) {
   return { speed: Math.min(10, Math.max(1, Number(value?.speed) || 5)), rows };
 }
 function coverMosaicMarkup(cover) {
-  const auto = [...new Set(coverProducts(cover).map(item => productImages(item)[0]).filter(Boolean))].map(thumbnailUrl);
+  const auto = [...new Set(coverProducts(cover).map(item => productImages(item)[0]).filter(Boolean))].map(smallThumbnailUrl);
   const slotImage = slot => {
-    if (slot?.type === "image") return slot.url;
-    if (slot?.type === "product") { const item = state.products.find(entry => sameCatalogId(entry.id, slot.productId)); const src = item && productImages(item)[0]; return src ? thumbnailUrl(src) : ""; }
+    if (slot?.type === "image") return smallThumbnailUrl(slot.url);
+    if (slot?.type === "product") { const item = state.products.find(entry => sameCatalogId(entry.id, slot.productId)); const src = item && productImages(item)[0]; return src ? smallThumbnailUrl(src) : ""; }
     return "";
   };
   const speed = cover.mosaic?.speed || 5;
@@ -1991,7 +1998,7 @@ function coverMosaicMarkup(cover) {
   });
   if (!rows.some(images => images.length)) return "";
   return `<span class="cover-mosaic rows-${COVER_MOSAIC_ROWS}" aria-hidden="true">${rows.map((images, row) => {
-    const cells = images.map(src => `<img src="${escapeHtml(src)}" alt="" decoding="async">`).join("");
+    const cells = images.map(src => `<img src="${escapeHtml(src)}" alt="" loading="lazy" decoding="async">`).join("");
     return `<span class="cover-mosaic-row"><span class="cover-mosaic-track" style="--mosaic-duration:${((150 / speed) * (1 + row * .22)).toFixed(1)}s">${cells}${cells}</span></span>`;
   }).join("")}</span>`;
 }
@@ -2219,6 +2226,7 @@ function renderCatalogWorlds() {
   host.dataset.markup = markup;
   host.innerHTML = markup;
   holdForCoverVideos(host);
+  observeMotion();
 }
 
 const SITE_CHOICES = [
@@ -2276,6 +2284,25 @@ function returnToSiteChoice() {
 
 // مرحلة التحميل: الأغلفة تبقى رمادية لين يجهز فيديو الغلاف (أو ٦ ثواني كحد أقصى)، ثم تظهر كلها مع بعض.
 const readyCoverVideos = new Set();
+// الحركات (صور الأغلفة المتحركة وفيديو الأغلفة) تشتغل بس وهي ظاهرة على الشاشة.
+// قبل: كل الأغلفة تتحرك مع بعض (40 شريط صور + فيديوات) فينزل التصفح لنص السرعة ويعلق على الجوال.
+let motionObserver = null;
+function observeMotion() {
+  const targets = $$(".cover-mosaic, video.cover-video");
+  if (!("IntersectionObserver" in window)) { targets.forEach(el => el.classList.add("is-live")); return; }
+  motionObserver?.disconnect();
+  motionObserver = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      const el = entry.target;
+      if (el.tagName === "VIDEO") {
+        if (entry.isIntersecting) { const play = el.play?.(); if (play?.catch) play.catch(() => {}); }
+        else el.pause?.();
+      } else el.classList.toggle("is-live", entry.isIntersecting);
+    }
+  }, { rootMargin: "100px 0px" });
+  targets.forEach(el => motionObserver.observe(el));
+}
+
 function holdForCoverVideos(host) {
   const videos = [...host.querySelectorAll("video.cover-video")];
   videos.forEach(video => { video.muted = true; const play = video.play?.(); if (play?.catch) play.catch(() => {}); });
@@ -2298,7 +2325,7 @@ function coverBannerMarkup(cover) {
   return `<header class="world-cover${animated ? " is-animated" : ""}" data-cover-banner="${escapeHtml(cover.id)}">
     <div class="world-cover-media">${animated ? coverMosaicMarkup(cover) : (cover.image ? `<img src="${escapeHtml(cover.image)}" alt="" decoding="async">` : "")}</div>
     <div class="world-cover-copy"><h1>${escapeHtml(coverText(cover, "name"))}</h1>${coverText(cover, "description") ? `<p>${escapeHtml(coverText(cover, "description"))}</p>` : ""}<span class="world-cover-count">${itemsLabel(coverProducts(cover).length)}</span></div>
-    ${helpers.length ? `<div class="world-cover-stack" aria-hidden="true">${helpers.map(src => `<img src="${escapeHtml(thumbnailUrl(src))}" alt="" decoding="async">`).join("")}</div>` : ""}
+    ${helpers.length ? `<div class="world-cover-stack" aria-hidden="true">${helpers.map(src => `<img src="${escapeHtml(smallThumbnailUrl(src))}" alt="" decoding="async">`).join("")}</div>` : ""}
   </header>`;
 }
 
@@ -2325,7 +2352,7 @@ function renderCoverStage() {
   if (stage) {
     // غلاف الفيديو: الفيديو نفسه أعلى صفحة الغلاف (يبقى شغال بدون إعادة تحميل).
     const banner = cover?.video || cover?.innerVideo ? `<div class="cover-video-banner">${coverVideoMarkup(cover, true)}</div>` : "";
-    if (stage.dataset.markup !== banner) { stage.dataset.markup = banner; stage.innerHTML = banner; stage.querySelector("video")?.play?.()?.catch?.(() => {}); }
+    if (stage.dataset.markup !== banner) { stage.dataset.markup = banner; stage.innerHTML = banner; stage.querySelector("video")?.play?.()?.catch?.(() => {}); observeMotion(); }
   }
   // شريط صور الغلاف (cover.stripImage): صورة مفرغة تتكرر جنب بعضها وتتحرك بدون توقف فوق صفحة الغلاف.
   const photoStrip = $("#coverPhotoStrip");
@@ -2527,7 +2554,7 @@ document.addEventListener("click", event => {
 
 function sectionHeadingMarkup(category, matches) {
   const thumbs = matches.map(item => productImages(item)[0]).filter(Boolean).slice(0, 3);
-  return `<div class="section-heading"><h2>${escapeHtml(categoryName(category))}</h2><span class="section-meta">${thumbs.length ? `<span class="section-thumbs" aria-hidden="true">${thumbs.map(src => `<img src="${escapeHtml(thumbnailUrl(src))}" alt="" loading="lazy" decoding="async">`).join("")}</span>` : ""}<b>${itemsLabel(matches.length)}</b></span></div>`;
+  return `<div class="section-heading"><h2>${escapeHtml(categoryName(category))}</h2><span class="section-meta">${thumbs.length ? `<span class="section-thumbs" aria-hidden="true">${thumbs.map(src => `<img src="${escapeHtml(smallThumbnailUrl(src))}" alt="" loading="lazy" decoding="async">`).join("")}</span>` : ""}<b>${itemsLabel(matches.length)}</b></span></div>`;
 }
 
 function renderProductSections() {
@@ -2696,6 +2723,7 @@ function observeImages() {
   }, { rootMargin: "650px 0px" });
   $$("img[data-src]").forEach(image => imageObserver.observe(image));
   observeNewBadges();
+  observeMotion();
 }
 
 // New products in the grid replay the «جديد» ribbon every time they scroll into view.
@@ -3378,7 +3406,7 @@ function closeAuth() {
 }
 
 function authBrand(title, text) {
-  return `<div class="auth-brand"><img src="logo.png" alt=""><h2 id="authTitle">${escapeHtml(title)}</h2><p>${escapeHtml(text || "")}</p></div>`;
+  return `<div class="auth-brand"><img src="logo-sm.png" alt=""><h2 id="authTitle">${escapeHtml(title)}</h2><p>${escapeHtml(text || "")}</p></div>`;
 }
 
 function renderPhoneAuth() {
@@ -3868,7 +3896,7 @@ async function renderOrderDetails(orderId, fromSuccess = false) {
   $("#accountContent").innerHTML = `${drawerPageHeader(tr("orderDetails"))}
     <section class="order-detail">
       <div class="order-detail-hero">
-        <div class="order-detail-brand"><img src="logo.png" alt=""><div><small>${tr("orderNumber")}</small><strong>${escapeHtml(order.orderId)}</strong><p>${escapeHtml(trLocaleDate(order.createdAt))}</p></div></div>
+        <div class="order-detail-brand"><img src="logo-sm.png" alt=""><div><small>${tr("orderNumber")}</small><strong>${escapeHtml(order.orderId)}</strong><p>${escapeHtml(trLocaleDate(order.createdAt))}</p></div></div>
         ${paidBadgeMarkup(order)}
       </div>
       <div class="detail-section-title"><span class="detail-title-icon">${accountIcons.info}</span><div><small>${tr("customer")}</small><b>${tr("deliveryDetails")}</b></div></div>
@@ -4022,7 +4050,7 @@ function minimumOrderNotice() {
 function renderReview() {
   $("#checkoutBody").innerHTML = `
     <section class="checkout-review"><div class="cart-list">${cartItems().map(({ cartKey, product: item, quantity, note, options }) => { const minimumIssue = cartItemMinimumIssue({ product: item, quantity, options }); const fillingIssue = cartItemFillingIssue({ product: item, quantity, options }); return `
-      <div class="cart-row ${minimumIssue || fillingIssue ? "minimum-order-warning" : ""}"><img src="${escapeHtml(thumbnailUrl(productImages(item)[0]) || "logo.png")}" alt="">
+      <div class="cart-row ${minimumIssue || fillingIssue ? "minimum-order-warning" : ""}"><img src="${escapeHtml(smallThumbnailUrl(productImages(item)[0]) || "logo-sm.png")}" alt="" decoding="async">
         <div class="cart-copy"><h4>${escapeHtml(cartDisplayName(item, options))}</h4>${item.offer ? offerDealMarkup(item, "small") : ""}${cartDetailOptions(item, options).length ? `<small class="cart-options">${escapeHtml(cartDetailOptions(item, options).map(optionSummary).join("، "))}</small>` : ""}${minimumIssue ? `<small class="minimum-order-warning-note">${escapeHtml(minimumOrderText(minimumIssue.minimum))}</small>` : ""}${fillingIssue ? `<small class="minimum-order-warning-note">${escapeHtml(state.lang === "ar" ? `الحشوات: ${new Intl.NumberFormat("ar-KW").format(fillingIssue.selectedQuantity)} من ${new Intl.NumberFormat("ar-KW").format(fillingIssue.required)}. احذف هذا الصنف وأضفه مجدداً لتوزيع الحشوات بدقة.` : `Fillings: ${fillingIssue.selectedQuantity} of ${fillingIssue.required}. Remove this item and add it again to distribute fillings correctly.`)}</small>` : ""}<strong>${money(selectionFlowTotal(item, options, quantity))}</strong></div><label class="cart-note-label"><textarea aria-label="${state.lang === "ar" ? "ترك ملاحظة" : "Leave a note"}" data-cart-note="${escapeHtml(cartKey)}" maxlength="240" placeholder="${state.lang === "ar" ? "ترك ملاحظة" : "Leave a note"}">${escapeHtml(note)}</textarea></label>
         <div class="qty"><button data-plus="${escapeHtml(cartKey)}">+</button><span>${quantity}</span><button data-minus="${escapeHtml(cartKey)}">${quantity === 1 ? "×" : "−"}</button></div>
       </div>`; }).join("")}</div><div class="checkout-sticky-actions">${cartHasLongPreparationItems() ? `<p class="long-preparation-notice">${state.lang === "ar" ? "ملاحظة: يوجد في طلبك أصناف تأخذ وقت للتجهيز.. لذا يرجى العلم أنه قد يتأخر طلبك أو يتم تأجيله." : "Note: Your order includes items that need extra preparation time, so it may be delayed or rescheduled."}</p>` : ""}${totalsHtml()}<button class="primary" id="next1">${tr("confirmContinue")}</button></div></section>`;
@@ -5255,10 +5283,29 @@ function invoiceProductImage(id) {
   return /^https:\/\//.test(String(image || "")) ? image : "";
 }
 
+// مكتبات ملف PDF (حوالي 550KB) تتحمل بس لما نحتاج ملف الفاتورة، مو مع كل فتحة للموقع.
+let pdfLibrariesPromise = null;
+function loadScriptOnce(src) {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = src; script.async = true;
+    script.onload = resolve; script.onerror = () => reject(new Error(`تعذر تحميل ${src}`));
+    document.head.append(script);
+  });
+}
+function loadPdfLibraries() {
+  if (window.html2canvas && window.jspdf?.jsPDF) return Promise.resolve();
+  pdfLibrariesPromise ||= Promise.all([
+    window.html2canvas ? null : loadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"),
+    window.jspdf?.jsPDF ? null : loadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js")
+  ]).catch(error => { pdfLibrariesPromise = null; throw error; });
+  return pdfLibrariesPromise;
+}
+
 async function createInvoiceFile(order) {
   const cacheKey = `${order.orderId}:${order.paymentMethod || "knet"}:${order.updatedAt || order.paidAt || ""}:${state.lang}`;
   if (invoiceFileCache.has(cacheKey)) return invoiceFileCache.get(cacheKey);
-  const promise = OnlineInvoice.pdf(order, { productImage: invoiceProductImage })
+  const promise = loadPdfLibraries().then(() => OnlineInvoice.pdf(order, { productImage: invoiceProductImage }))
     .then(pdf => new File([pdf.output("blob")], `invoice-${order.orderId}.pdf`, { type: "application/pdf" }));
   invoiceFileCache.set(cacheKey, promise);
   try {
@@ -5845,12 +5892,14 @@ async function initializeStoreData() {
   // ما نعرض النسخة المحفوظة من الزيارة السابقة (كانت تطلع قديمة ثم تتبدل):
   // تبقى المربعات الرمادية لين يوصل المنيو الجديد من السيرفر.
   // النسخة المحفوظة تستخدم بس لو السيرفر ما رد (بدون نت) أو تأخر كثير.
-  const cachedCatalog = readJson(CATALOG_CACHE_KEY, null);
+  // النسخة المحفوظة (حوالي 1MB) تنقرا بس لو احتجناها، مو مع كل فتحة (كانت تبطئ بداية الموقع على الجوال).
+  let cachedCatalogValue;
+  const readCachedCatalog = () => (cachedCatalogValue === undefined ? (cachedCatalogValue = readJson(CATALOG_CACHE_KEY, null)) : cachedCatalogValue);
   const fromServer = refreshCatalogFromServer();
-  const slowTimer = setTimeout(() => { if (!catalogReady) applyCatalog(cachedCatalog, false); }, CATALOG_SLOW_FALLBACK_MS);
+  const slowTimer = setTimeout(() => { if (!catalogReady) applyCatalog(readCachedCatalog(), false); }, CATALOG_SLOW_FALLBACK_MS);
   let hasCatalog = await fromServer;
   clearTimeout(slowTimer);
-  if (!hasCatalog) hasCatalog = catalogReady || applyCatalog(cachedCatalog, false);
+  if (!hasCatalog) hasCatalog = catalogReady || applyCatalog(readCachedCatalog(), false);
   if (!hasCatalog) hasCatalog = applyCatalog(await loadLocalCatalog());
   if (hasCatalog) resumePendingPayment();
   if (hasCatalog) checkPayShareOnLoad();
@@ -6025,7 +6074,7 @@ function renderFooter() {
   host.innerHTML = `
     <div class="footer-inner">
       <section class="footer-about">
-        <div class="footer-brand"><img src="logo.png" alt=""><div><strong>${ar ? "مخبز التين والزيتون" : "Figs & Olives Bakery"}</strong><span><i>&amp;</i> ${ar ? "مطعم التين الطبيعي" : "Natural Figs Restaurant"}</span></div></div>
+        <div class="footer-brand"><img src="logo-sm.png" alt=""><div><strong>${ar ? "مخبز التين والزيتون" : "Figs & Olives Bakery"}</strong><span><i>&amp;</i> ${ar ? "مطعم التين الطبيعي" : "Natural Figs Restaurant"}</span></div></div>
         <h2>${ar ? "من نحن" : "About us"}</h2>
         <p>${escapeHtml(about)}</p>
         <ul class="footer-promises">${promises.map(text => `<li>${escapeHtml(text)}</li>`).join("")}</ul>
