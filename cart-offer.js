@@ -235,7 +235,7 @@ async function openCartOfferFromLink() {
   if (!state.user?.phone) {
     setCartOfferPendingToken(token);
     return typeof couponDialog === "function"
-      ? couponDialog(productLink ? cartOfferText("خصم المنتج", "Product discount") : cartOfferText("خصم السلة", "Cart discount"), [productLink ? cartOfferText("سجّل دخولك برقمك اللي وصلته الرسالة عشان تفتح الخصم.", "Log in with the number that received the message to open your discount.") : cartOfferText("سجّل دخولك برقمك اللي وصلته الرسالة عشان تفتح سلتك والخصم.", "Log in with the number that received the message to open your cart and discount.")], [
+      ? couponDialog(productLink ? cartOfferText("خصم المنتج", "Product discount") : cartOfferText("سلتك", "Your cart"), [productLink ? cartOfferText("سجّل دخولك برقمك اللي وصلته الرسالة عشان تفتح الخصم.", "Log in with the number that received the message to open your discount.") : cartOfferText("سجّل دخولك برقمك اللي وصلته الرسالة عشان تفتح سلتك.", "Log in with the number that received the message to open your cart.")], [
           { label: cartOfferText("تسجيل الدخول", "Log in"), primary: true, onClick: () => openAuth("login") }
         ])
       : openAuth("login");
@@ -266,6 +266,13 @@ async function claimCartOffer(token) {
     persistCart();
     renderCartBar();
     if (typeof syncAllProductQuantityControls === "function") syncAllProductQuantityControls();
+  }
+  // رسالة تذكير بدون خصم: نرجع السلة ونفتح موقعها بس، بدون احتفال ولا عداد.
+  if (data.status === "reminder") {
+    clearCartOffer();
+    cartOfferOpenCartSite();
+    renderCartOfferBanner();
+    return;
   }
   if (data.status !== "active") {
     clearCartOffer();
