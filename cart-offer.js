@@ -272,6 +272,8 @@ async function claimCartOffer(token) {
     clearCartOffer();
     cartOfferOpenCartSite();
     renderCartOfferBanner();
+    // نفتح صفحة السلة مباشرة (نفس زر السلة فوق).
+    if (cartCount() && typeof openCheckout === "function") openCheckout();
     return;
   }
   if (data.status !== "active") {
