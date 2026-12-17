@@ -4041,6 +4041,7 @@ function forceDeliveryIfNoPickup() {
 }
 
 function openCheckout() {
+  stopPaymentWatch();
   if (!cartCount()) {
     toast(state.lang === "ar" ? "أضف منتجاً إلى السلة أولاً" : "Add a product to your cart first");
     return;
@@ -5190,6 +5191,8 @@ async function watchPayment(pending) {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ paymentReference: pending.paymentReference || pending.orderId, statusToken: pending.statusToken })
       }, true);
+      // أغلق الزبون شاشة التحقق ورجع للسلة: لا نكتب فوق ما يشوفه الحين.
+      if (version !== paymentWatchVersion) return;
       if (!data.ok) throw new Error(data.error || "Verification failed");
       errors = 0;
       if (data.status === "paid") {
@@ -5218,6 +5221,15 @@ async function watchPayment(pending) {
     }
   }
   if (version === paymentWatchVersion) paymentPendingTimeout(pending);
+}
+
+// إغلاق شاشة «جاري التحقق من الدفع» يوقف المتابعة، حتى ما تقلب الشاشة لاحقاً
+// إلى «لم يتأكد الدفع» والزبون يعدّل سلته أو يفرّغها. السيرفر يكمل التحقق
+// بنفسه، فلو نجح الدفع ينشأ الطلب ويظهر في «طلباتي».
+function stopPaymentWatch() {
+  if (!sessionStorage.getItem("pendingBedeOrder") && !$("#paymentStatusText")) return;
+  paymentWatchVersion++;
+  sessionStorage.removeItem("pendingBedeOrder");
 }
 
 function paymentDeclined() {
@@ -5715,6 +5727,7 @@ $("#checkoutBtn").onclick = onCheckoutButton;
 $("#cartSummary").onclick = openCheckout;
 $("#headerCart").onclick = openCheckout;
 $("#closeCheckout").onclick = () => {
+  stopPaymentWatch();
   if (typeof clearCheckoutCoupon === "function") clearCheckoutCoupon();
   if ($("#checkoutModal").dataset.tableFlow === "choice") {
     $("#checkoutModal").classList.add("hidden");
