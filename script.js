@@ -982,9 +982,47 @@ function selectionFlowTotal(item, selectedOptions = [], quantity = 1) {
   return unitPrice(item, selectedOptions) * Math.max(1, Number(quantity) || 1);
 }
 
+// أقل سعر ممكن لمنتج سعره يتحدد بالخيارات (أرخص خيار في كل خطوة إلزامية)،
+// و fixed = كل الاختيارات الممكنة بنفس السعر، فيُكتب السعر مباشرة بدل «يبدأ من».
+function productPriceRange(item) {
+  const flow = productSelectionFlow(item);
+  if (flow && !flow.fixedPrice) {
+    let fixed = true;
+    const min = flow.steps.reduce((sum, step) => {
+      const prices = step.items.map(option => option.price);
+      if (step.items.some(option => option.basePriceOverrideBySize)) fixed = false;
+      if (!step.required || step.onlyForPieces || step.multiple) {
+        if (prices.some(price => price > 0)) fixed = false;
+        return step.required && !step.onlyForPieces ? sum + Math.min(...prices) : sum;
+      }
+      if (Math.min(...prices) !== Math.max(...prices)) fixed = false;
+      return sum + Math.min(...prices);
+    }, 0);
+    return { min, fixed };
+  }
+  const config = productOptions(item);
+  if (!config?.priceBased) return { min: 0, fixed: false };
+  const depth = config.thirdLevelEnabled ? 3 : config.nestedEnabled ? 2 : 1;
+  const totals = (list, level) => list.flatMap(option => {
+    const own = Number(option.price) || 0;
+    const subs = level > 1 && Array.isArray(option.subOptions) && option.subOptions.length ? totals(option.subOptions, level - 1) : [0];
+    return subs.map(sub => own + sub);
+  });
+  const all = totals(config.items, depth);
+  const min = Math.min(...all);
+  // الاختيار المتعدد يجمع أسعار عدة خيارات، فالسعر يختلف إذا كان لأي خيار سعر.
+  const fixed = config.multiple ? false : min === Math.max(...all);
+  return { min, fixed };
+}
+
 function productPriceLabel(item) {
   const config = productOptions(item);
   if (!config?.priceBased && (!productSelectionFlow(item) || productSelectionFlow(item).fixedPrice)) return money(item.price);
+  const { min, fixed } = productPriceRange(item);
+  if (Number.isFinite(min) && min > 0) {
+    if (fixed) return money(min);
+    return state.lang === "ar" ? `يبدأ من: ${money(min)}` : `From: ${money(min)}`;
+  }
   return state.lang === "ar" ? "السعر عند الاختيار" : "Price on selection";
 }
 
