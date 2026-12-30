@@ -26,7 +26,9 @@ body.rm-cover #categories,body.rm-cover #headingNavigation,body.rm-cover #produc
 .rm-list{display:grid;gap:36px;margin-top:14px}
 .rm-item{position:relative;display:flex;align-items:center;direction:ltr}
 /* خط خفيف قصير بالوسط يفصل كل منتج عن الثاني */
-.rm-item+.rm-item::before{content:"";position:absolute;top:-18px;left:50%;width:78%;height:1px;transform:translateX(-50%);background:#cbd7d0}
+.rm-item+.rm-item::before{content:"";position:absolute;top:-18px;left:50%;width:78%;height:1px;transform:translateX(-50%);background:#cbd7d0;opacity:0;transition:opacity .5s}
+.rm-item+.rm-item.is-in::before{opacity:1}
+.rm-item:not(.is-in){pointer-events:none}
 .rm-item.is-right{flex-direction:row-reverse}
 .rm-photo{position:relative;flex:0 0 57%;display:block;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .is-right .rm-photo{margin-right:-5%}.is-left .rm-photo{margin-left:-5%}

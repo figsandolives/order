@@ -193,16 +193,21 @@
     const release = () => { let i = 0; for (const element of [...waiting]) setTimeout(show, 140 * i++, element); };
     const onScroll = () => { if (!scrolled && window.scrollY > 24) { scrolled = true; release(); } };
     window.addEventListener("scroll", onScroll, { passive: true });
-    let observer = null, timer = 0;
+    let observer = null, early = null, timer = 0;
     if (reduced() || !("IntersectionObserver" in window)) revealables.forEach(show);
     else {
-      observer = new IntersectionObserver(entries => entries.forEach(entry => {
+      const seen = (entries, watcher) => entries.forEach(entry => {
         if (!entry.isIntersecting) return;
-        observer.unobserve(entry.target); waiting.add(entry.target);
+        watcher.unobserve(entry.target); waiting.add(entry.target);
         // الأصناف اللي ظاهرة من أول الصفحة تنتظر الشعار يخلص، إلا لو العميل نزل بنفسه.
         if (scrolled || performance.now() - began > 3300) show(entry.target);
-      }), { threshold: .22 });
-      revealables.forEach(element => observer.observe(element));
+      });
+      // كل صنف يبدأ ظهوره لما يوصل وسطه قرابة منتصف الشاشة. العبارات وأول صف ظاهرين من البداية فما ينتظرون النزول.
+      early = new IntersectionObserver(seen, { threshold: .22 });
+      observer = new IntersectionObserver(seen, { rootMargin: "0px 0px -42% 0px", threshold: .5 });
+      const firstRow = [...root.querySelectorAll(".rm-item")].slice(0, window.innerWidth >= 900 ? 2 : 1);
+      revealables.forEach(element => (element.matches(".rm-item") && !firstRow.includes(element) ? observer : early).observe(element));
+      root.addEventListener("focusin", event => { const item = event.target.closest(".rm-item"); if (item) show(item); });
       timer = setTimeout(() => { scrolled = true; release(); }, 3300);
     }
     if (context.intro) scene.play(); else scene.finish();
@@ -231,7 +236,7 @@
       if (open) context.open(open.dataset.rmOpen);
     });
     syncCart();
-    return { syncCart, scene, destroy() { observer?.disconnect(); clearTimeout(timer); scene.stop(); window.removeEventListener("scroll", onScroll); stage.innerHTML = ""; } };
+    return { syncCart, scene, destroy() { observer?.disconnect(); early?.disconnect(); clearTimeout(timer); scene.stop(); window.removeEventListener("scroll", onScroll); stage.innerHTML = ""; } };
   }
   window.RamadanShowcase = { mount };
 })();

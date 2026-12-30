@@ -2014,29 +2014,15 @@ function showcaseRingMarkup(cover) {
     return `<span class="rm-fan is-${side}" aria-hidden="true"><style>${motion}</style><span class="rm-fan-rim"></span>${images.map((src, i) => `<img src="${escapeHtml(src)}" alt="" width="470" height="320" decoding="async" style="animation:rm-fan-${side} ${total.toFixed(2)}s linear ${(i * FAN_STEP + shift).toFixed(2)}s infinite">`).join("")}</span>`;
   }).join("");
 }
-// غلاف «showcase»: الشعار ينرسم داخل الصورة (SVG متحرك)، وبعد ما يكتمل (3.1 ثانية) يبدأ الجانبين.
-// حركة الـSVG تبدأ من لحظة تحميله، فنركّبه بس لما تختفي شاشة التحميل وتظهر الأغلفة (markCoversRevealed).
-const SHOWCASE_BLANK = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='7'/%3E";
-const showcaseArtwork = new Map();
-function showcaseArtworkUrl(url) {
-  if (!showcaseArtwork.has(url)) showcaseArtwork.set(url, fetch(url).then(response => { if (!response.ok) throw new Error("cover art"); return response.blob(); }).catch(() => { showcaseArtwork.delete(url); return null; }));
-  return showcaseArtwork.get(url);
-}
-function startShowcaseDrawing(host) {
-  host.querySelectorAll("img[data-draw]").forEach(async image => {
-    const url = image.dataset.draw, tile = image.closest(".world-tile");
-    image.removeAttribute("data-draw");
-    const blob = await showcaseArtworkUrl(url), local = blob ? URL.createObjectURL(blob) : url;
-    image.onload = () => { image.onload = null; setTimeout(() => tile.classList.add("fans-in"), 3100); if (blob) setTimeout(() => URL.revokeObjectURL(local), 1000); };
-    image.onerror = () => { image.onerror = null; tile.classList.add("fans-in"); };
-    image.src = local;
-  });
+// غلاف «showcase»: الشعار ثابت، ودخول المنتجات من الجانبين يبدأ لما تختفي شاشة التحميل (markCoversRevealed).
+function startShowcaseFans(host) {
+  host.querySelectorAll(".world-tile.is-showcase").forEach(tile => tile.classList.add("fans-in"));
 }
 function coverTileMarkup(cover) {
   if (cover.video) return `<a class="world-tile size-${cover.size} is-video${cover.glow ? " is-glow" : ""}" href="${escapeHtml(prettyPath(cover))}" data-cover-open="${escapeHtml(cover.id)}" aria-label="${escapeHtml(coverText(cover, "name"))}">${coverVideoMarkup(cover)}</a>`;
   const animated = cover.imageMode === "animated";
   return `<a class="world-tile size-${cover.size}${cover.showcase ? " is-showcase" : ""}${animated ? " is-animated" : ""}${cover.glow ? " is-glow" : ""}" href="${escapeHtml(prettyPath(cover))}" data-cover-open="${escapeHtml(cover.id)}"${cover.hideName ? ` aria-label="${escapeHtml(coverText(cover, "name"))}"` : ""}>
-    ${animated ? coverMosaicMarkup(cover) : (cover.image ? (cover.showcaseData?.ring && showcaseArtworkUrl(cover.image) ? `<img src="${SHOWCASE_BLANK}" data-draw="${escapeHtml(cover.image)}" alt="">` : `<img src="${escapeHtml(cover.image)}" alt="" loading="lazy" decoding="async">`) : "")}
+    ${animated ? coverMosaicMarkup(cover) : (cover.image ? `<img src="${escapeHtml(cover.image)}" alt="" loading="lazy" decoding="async">` : "")}
     ${showcaseRingMarkup(cover)}${cover.hideName ? "" : `<span class="world-tile-copy"><strong><span style="--name-scale:${cover.nameScale}">${escapeHtml(coverText(cover, "name"))}</span></strong>${coverText(cover, "description") ? `<small>${escapeHtml(coverText(cover, "description"))}</small>` : ""}</span>`}
   </a>`;
 }
@@ -2290,7 +2276,7 @@ const readyCoverImages = new Set();
 // بعد أول ظهور: «revealed» توقف حركة الظهور، عشان ما تعيد نفسها كل ما ترجع من غلاف.
 function markCoversRevealed(host) {
   clearTimeout(host._revealTimer);
-  startShowcaseDrawing(host);
+  startShowcaseFans(host);
   host._revealTimer = setTimeout(() => { if (!host.classList.contains("video-wait")) host.classList.add("revealed"); }, 600);
 }
 function holdForCoverVideos(host) {
@@ -2349,7 +2335,7 @@ function updateCoverBannerVisibility() {
 window.addEventListener("scroll", updateCoverBannerVisibility, { passive: true });
 window.addEventListener("resize", updateCoverBannerVisibility, { passive: true });
 // ---- مشهد الغلاف (cover.showcase): showcase-ramadan.js يتحمّل عند الحاجة فقط ----
-const SHOWCASE_VERSION = "20261230-10";
+const SHOWCASE_VERSION = "20261230-11";
 let activeShowcase = null, showcaseLoading = null;
 function loadShowcase(cover) {
   if (showcaseLoading) return showcaseLoading;
