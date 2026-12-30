@@ -23,8 +23,10 @@ body.rm-cover #categories,body.rm-cover #headingNavigation,body.rm-cover #produc
 .rm-lead{margin:16px 20px 0;text-align:center;font-size:clamp(20px,5.9vw,32px);font-weight:800;line-height:1.5;color:var(--g);text-wrap:balance;opacity:0;transform:translateY(16px);transition:opacity .5s .1s,transform .8s var(--ease) .1s}
 
 /* كل نوع بدون كادر: الصورة تذوب في خلفية الصفحة، والاسم والأزرار جنبها. الجهة حسب اتجاه الصحن. */
-.rm-list{display:grid;gap:22px;margin-top:14px}
-.rm-item{display:flex;align-items:center;direction:ltr}
+.rm-list{display:grid;gap:36px;margin-top:14px}
+.rm-item{position:relative;display:flex;align-items:center;direction:ltr}
+/* خط خفيف قصير بالوسط يفصل كل منتج عن الثاني */
+.rm-item+.rm-item::before{content:"";position:absolute;top:-18px;left:50%;width:46%;height:1px;transform:translateX(-50%);background:#cbd7d0}
 .rm-item.is-right{flex-direction:row-reverse}
 .rm-photo{position:relative;flex:0 0 57%;display:block;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .is-right .rm-photo{margin-right:-5%}.is-left .rm-photo{margin-left:-5%}
@@ -67,24 +69,23 @@ body.rm-cover #categories,body.rm-cover #headingNavigation,body.rm-cover #produc
 
 /* «يصلح لنظام الطيبات»: الزاوية الفاضية من الصورة، عكس جهة السمبوسة الواقفة. */
 .rm-arrow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 0 1.5px #fff)}
-.rm-arrow path{fill:none;stroke:var(--red);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1.2;stroke-dashoffset:1.1}
+.rm-arrow path{fill:none;stroke:var(--red);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1.2;stroke-dashoffset:1.1}
 .is-left .rm-arrow{transform:scaleX(-1)}
-.rm-diet{position:absolute;top:14px;left:14px;padding:9px 16px 10px;border-radius:12px;background:var(--red);color:#fff;font-size:15px;font-weight:800;line-height:1.5;white-space:nowrap;clip-path:inset(100% 40% 0 40% round 12px);transition:clip-path .4s var(--ease) .8s}
-.is-left .rm-diet{left:auto;right:14px}
+.rm-diet{position:absolute;bottom:67%;left:2%;padding:4px 10px 5px;border-radius:8px;background:var(--red);color:#fff;font-size:12px;font-weight:800;line-height:1.5;white-space:nowrap;clip-path:inset(100% 40% 0 40% round 8px);transition:clip-path .4s var(--ease) .8s}
+.is-left .rm-diet{left:auto;right:2%}
 .rm-diet span{display:block;opacity:0;transform:translateY(10px);transition:opacity .2s .88s,transform .4s var(--ease) .88s}
 .rm-item.is-in .rm-arrow path{stroke-dashoffset:0}
 .rm-item.is-in .rm-arrow-line{transition:stroke-dashoffset .35s cubic-bezier(.4,0,.3,1) .45s}
 .rm-item.is-in .rm-arrow-head{transition:stroke-dashoffset .15s ease-out .74s}
-.rm-item.is-in .rm-diet{clip-path:inset(0 0 0 0 round 12px)}
+.rm-item.is-in .rm-diet{clip-path:inset(0 0 0 0 round 8px)}
 .rm-item.is-in .rm-diet span{opacity:1;transform:none}
 @media(hover:hover){.rm-add:hover{filter:brightness(.93)}.rm-item.is-in .rm-photo:hover img{transform:scale(1.03);transition:transform .5s var(--ease)}}
 @media(max-width:899px){
-.rm-diet{top:0;padding:5px 10px 6px;border-radius:9px;font-size:12px}
-.rm-arrow{top:-5px}.rm-arrow path{stroke-width:5}
-.is-right .rm-diet{left:6px}.is-left .rm-diet{right:6px}
+.rm-diet{padding:2px 7px 3px;border-radius:6px;font-size:9.5px}
+.rm-arrow path{stroke-width:3.6}
 }
 @media(max-width:350px){.rm-photo{flex-basis:54%}.rm-item h3{font-size:15.5px}.rm-options{gap:11px}.rm-option+.rm-option::before{inset-inline-start:-6px}.rm-kind{font-size:10.5px}.rm-add{gap:3px;padding:0 4px;font-size:11.5px}}
 @media(min-width:600px){.rm-item h3{font-size:22px}.rm-item p{font-size:14px}}
-@media(min-width:900px){.rm-list{grid-template-columns:1fr 1fr;gap:46px 34px;margin-top:40px}.rm-photo{flex-basis:56%}.is-right .rm-photo,.is-left .rm-photo{margin-inline:0}}
+@media(min-width:900px){.rm-list{grid-template-columns:1fr 1fr;gap:56px 34px;margin-top:40px}.rm-item+.rm-item::before{top:-28px}.rm-item:nth-child(2)::before{display:none}.rm-photo{flex-basis:56%}.is-right .rm-photo,.is-left .rm-photo{margin-inline:0}}
 @media(prefers-reduced-motion:reduce){.rm *,.rm *::before,.rm *::after{transition:none!important;animation:none!important}}
 @media(max-width:760px){.rm{margin-inline:-12px}}
