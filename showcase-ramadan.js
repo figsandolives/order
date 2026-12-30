@@ -222,7 +222,8 @@
       const box = event.target.closest(".rm-option");
       if (box) {
         const { rmId, rmOption } = box.dataset;
-        if (event.target.closest("[data-rm-add],[data-rm-more]")) context.add(rmId, rmOption);
+        // الأزرار صغيرة، فالضغط على اسم الخيار أو سعره يضيف أول حبة أيضاً.
+        if (event.target.closest("[data-rm-more]") || !box.classList.contains("has-count")) context.add(rmId, rmOption);
         else if (event.target.closest("[data-rm-less]")) context.remove(rmId, rmOption);
         syncCart(); return;
       }
