@@ -11,9 +11,7 @@ if (PICKER_MODE) document.documentElement.classList.add("picker-mode");
   const offer = new URLSearchParams(location.search).get("offer");
   if (!offer || PICKER_MODE) return;
   const base = document.querySelector("base")?.getAttribute("href") || "/";
-  // نبقى في /b/ أو /r/ عشان ما تطلع شاشة الاختيار بين المخبز والمطعم.
-  const sitePrefix = (location.pathname.match(/^\/(?:en\/)?[br]\//i) || [""])[0];
-  history.replaceState(null, "", `${sitePrefix || (base.endsWith("/") ? base : `${base}/`)}?offer=${encodeURIComponent(offer)}`);
+  history.replaceState(null, "", `${base.endsWith("/") ? base : `${base}/`}?offer=${encodeURIComponent(offer)}`);
 })();
 const orderingApiBaseUrl = String(orderingConfig.apiBaseUrl || "").replace(/\/+$/, "");
 let customerSessionToken = localStorage.getItem("figsOlivesCustomerSession") || "";
@@ -381,15 +379,6 @@ const DEFAULT_APPEARANCE = Object.freeze({
   heroTitle: "",
   heroBadges: []
 });
-// /b/ و /r/ (والنسخة الإنجليزية /en/b/ و /en/r/): يفتح الموقع مباشرة بدون صفحة الاختيار.
-function siteFromPath() {
-  const match = location.pathname.match(/^\/(?:en\/)?([br])(?:\/|$)/i);
-  return match ? (match[1].toLowerCase() === "r" ? "restaurant" : "bakery") : "";
-}
-// الرئيسية نفسها (بدون غلاف أو منتج أو فلتر): تعرض الاختيارين دايماً.
-function isSiteChoicePath() {
-  return /^\/(?:en\/?)?(?:index\.html)?$/i.test(location.pathname) && !/[?&](?:cover|filter|picker)=?/.test(location.search) && !location.hash.startsWith("#product=");
-}
 function entryCatalogType() {
   return /^\/rest(?:\/|$)/.test(window.location.pathname) ? "restaurant" : "bakery";
 }
@@ -397,15 +386,6 @@ function entryCatalogType() {
 const state = {
   products: [], categories: [], headings: [], areas: [], cart: loadUserCart(initialUser), search: "", activeCategory: "all", activeHeadingId: "", activeSubheadingId: "",
   catalogType: entryCatalogType(),
-  // «اطلب من المخبز» أو «اطلب من المطعم»: يختاره الزائر أول ما يدخل، ويبقى طول الزيارة.
-  // figsolives.online = الاختيارين، /b = المخبز، /r = المطعم. صفحات الأغلفة والمنتجات تكمل على آخر اختيار.
-  site: (() => {
-    const fromPath = siteFromPath();
-    if (fromPath) { try { sessionStorage.setItem("figsSite", fromPath); } catch { /* بدون تخزين */ } return fromPath; }
-    if (isSiteChoicePath()) return "";
-    try { const value = sessionStorage.getItem("figsSite"); return value === "restaurant" || value === "bakery" ? value : ""; } catch { return ""; }
-  })(),
-  restaurantEnabled: true,
   // صفحات الأغلفة والمنتجات المولّدة تحدد لغتها (رابط إنجليزي يفتح بالإنجليزي).
   // الموقع يفتح بالعربي دايماً؛ صفحات /en/ لمحركات البحث بس، وزر اللغة يغير الزيارة الحالية.
   lang: document.documentElement.dataset.pageLang === "en" ? "en" : "ar",
@@ -606,7 +586,7 @@ function applyRestaurantProductImages(items) {
   return items.map(item => {
     const importedImage = restaurantProductImages[String(item.id || "")];
     const currentImage = String(item.image || "");
-    return catalogTypeOf(item) === "restaurant" && importedImage && (!currentImage || currentImage === "logo.png")
+    return importedImage && (!currentImage || currentImage === "logo.png")
       ? { ...item, image: importedImage, images: [importedImage] }
       : item;
   });
@@ -638,14 +618,12 @@ function catalogTypeOf(entry) {
   return entry?.catalogType === "restaurant" ? "restaurant" : "bakery";
 }
 
-// Bakery and restaurant categories are shown together on one page. The
-// restaurant ones are hidden only when the admin turns restaurant items off.
-// كل موقع يعرض أصنافه بس: المخبز أصناف المخبز، والمطعم أصناف المطعم (ونسخها من أقسام المخبز).
-function currentSite() { return state.site === "restaurant" && state.restaurantEnabled ? "restaurant" : "bakery"; }
-function isCurrentCatalog(entry) {
-  // صفحة اختيار المنتجات داخل الإدارة تعرض الكل.
-  if (PICKER_MODE) return state.restaurantEnabled || catalogTypeOf(entry) !== "restaurant";
-  return catalogTypeOf(entry) === currentSite();
+// موقع واحد: كل الأقسام والمنتجات تنعرض مع بعض، والفرع يتحدد من منطقة التوصيل بس (orderBranch).
+function isCurrentCatalog(entry) { return Boolean(entry); }
+// نسخ المطعم القديمة (rt-) من كتالوج محفوظ بالجهاز: نفس المنتجات، فما تنعرض مرتين.
+function withoutTwins(catalog) {
+  const own = list => (Array.isArray(list) ? list : []).filter(entry => entry && !entry.twinOf && !String(entry.id || "").startsWith("rt-"));
+  return { ...catalog, covers: own(catalog.covers), headings: own(catalog.headings), categories: own(catalog.categories), products: own(catalog.products) };
 }
 
 function productName(product) {
@@ -733,7 +711,8 @@ function minimumOrderText(value) {
 }
 
 function product(id) {
-  return state.products.find(item => String(item.id) === String(id));
+  const base = String(id).replace(/^rt-/, "");
+  return state.products.find(item => String(item.id) === base);
 }
 
 function productOptions(item) {
@@ -1105,14 +1084,24 @@ function cartItems() {
     return { cartKey, product: product(productId), quantity: Number(entry.quantity), note: String(entry.note || "").slice(0, 240), options: Array.isArray(entry.options) ? entry.options : [] };
   }).filter(item => item.product && item.quantity > 0 && isCurrentCatalog(item.product));
 }
-// بعد الطلب تنمسح أصناف الموقع اللي انطلب منه بس؛ سلة الموقع الثاني تبقى.
-function clearSiteCart(site = currentSite()) {
-  Object.keys(state.cart).forEach(cartKey => {
-    const value = state.cart[cartKey];
-    const entry = typeof value === "object" && value ? value : {};
-    const item = product(String(entry.productId || cartKey.split("::")[0]));
-    if (!item || catalogTypeOf(item) === site) delete state.cart[cartKey];
+function clearCart() { Object.keys(state.cart).forEach(cartKey => { delete state.cart[cartKey]; }); }
+// سلة قديمة فيها أصناف من موقع المطعم (rt-): ترجع لنفس المنتج الأصلي بدل ما تنمسح.
+function renameTwinCartItems() {
+  let changed = false;
+  Object.keys(state.cart).filter(cartKey => cartKey.startsWith("rt-")).forEach(cartKey => {
+    const value = state.cart[cartKey], key = cartKey.slice(3);
+    const entry = typeof value === "object" && value ? { ...value, ...(value.productId ? { productId: String(value.productId).replace(/^rt-/, "") } : {}) } : value;
+    const saved = state.cart[key];
+    delete state.cart[cartKey];
+    changed = true;
+    if (saved === undefined) { state.cart[key] = entry; return; }
+    const quantityOf = item => Number(typeof item === "object" && item ? item.quantity : item) || 0;
+    const quantity = Math.min(99, quantityOf(saved) + quantityOf(entry));
+    // الخيارات الموزّعة لها كمياتها الخاصة، فما نجمعها؛ يبقى الصنف المحفوظ.
+    if (typeof saved !== "object") state.cart[key] = quantity;
+    else if (!saved.options?.length) state.cart[key] = { ...saved, quantity };
   });
+  return changed;
 }
 
 function cartItemMissingRequiredChoice(entry) {
@@ -1212,14 +1201,13 @@ function subtotal() {
   return cartItems().reduce((sum, item) => sum + selectionFlowTotal(item.product, item.options, item.quantity), 0);
 }
 
-// سعر التوصيل حسب نوع السلة: سلة فيها أصناف مطعم تأخذ «سعر توصيل المطعم» إن وُجد، وإلا سعر المخبز.
-// يُقرأ من الكتالوج الحالي دائماً (وليس من السعر المحفوظ مع العنوان).
-function areaDeliveryPrice(area) {
-  if (!area) return 0;
-  const live = (state.areas || []).find(item => item.name === area.name || item.name === area.areaName) || area;
-  const restaurant = live.restaurantPrice === "" || live.restaurantPrice == null ? NaN : Number(live.restaurantPrice);
-  if (cartHasRestaurantItems() && Number.isFinite(restaurant) && restaurant >= 0) return restaurant;
-  return Number(live.price ?? area.price) || 0;
+// سعر التوصيل يُقرأ من الكتالوج الحالي دائماً (وليس من السعر المحفوظ مع العنوان).
+function liveArea(area) { return area ? (state.areas || []).find(item => item.name === area.name || item.name === area.areaName) || area : null; }
+function areaDeliveryPrice(area) { return area ? Number(liveArea(area).price ?? area.price) || 0 : 0; }
+// الفرع اللي يستلم الطلب: من منطقة التوصيل، أو الفرع اللي اختاره العميل للاستلام (نفس السيرفر).
+function orderCatalogType() {
+  const branch = state.mode === "pickup" ? state.branch : liveArea(state.area)?.branch;
+  return branch === "abu" ? "restaurant" : "bakery";
 }
 
 function deliveryFee() {
@@ -1532,17 +1520,11 @@ function directProductFilterId() {
 }
 function productMatchesActiveFilter(item) { const filter = activeProductFilter(); return !filter || filter.products.some(entry => String(entry.productId) === String(item.id)); }
 function filterOptionIds(productId, stepId) {
-  const entry = activeProductFilter()?.products.find(item => String(item.productId) === String(productId))
-    || restaurantOptionEntry(productId);
+  const entry = activeProductFilter()?.products.find(item => String(item.productId) === String(productId));
   if (!entry) return null;
   const step = entry.steps?.find(value => String(value.stepId) === String(stepId));
   if (step) return step.optionIds || [];
   return entry.firstStepId === stepId ? entry.optionIds || [] : null;
-}
-// خيارات صنف المطعم اللي تفعّلت من صفحة «اختيار أصناف المطعم» (restaurantSteps من السيرفر).
-function restaurantOptionEntry(productId) {
-  const item = (state.products || []).find(value => String(value.id) === String(productId));
-  return Array.isArray(item?.restaurantSteps) && item.restaurantSteps.length ? { productId: String(item.id), steps: item.restaurantSteps } : null;
 }
 function filterLabel(filter) { return state.lang === "ar" ? filter.nameAr : (filter.nameEn || filter.nameAr); }
 function renderProductFilters() {
@@ -1558,10 +1540,6 @@ function renderProductFilters() {
   clear.textContent = restaurantTable ? "إلغاء الحجز" : (state.lang === "ar" ? "حذف الفلتر" : "Clear filter");
   if (restaurantTable) { menu.classList.add("hidden"); menu.innerHTML = ""; return; }
   menu.innerHTML = state.productFilters.filter(entry => entry.products.some(product => state.products.some(item => String(item.id) === String(product.productId) && isCurrentCatalog(item)))).map(entry => `<button type="button" data-product-filter="${escapeHtml(entry.id)}" class="${entry.id === state.activeProductFilterId ? "active" : ""}">${escapeHtml(filterLabel(entry))}<small>${entry.products.length}</small></button>`).join("") || `<span>${state.lang === "ar" ? "لا توجد فلاتر متاحة" : "No filters available"}</span>`;
-}
-
-function cartHasRestaurantItems() {
-  return cartItems().some(({ product }) => catalogTypeOf(product) === "restaurant");
 }
 
 function setCatalogType(type) {
@@ -1602,7 +1580,6 @@ function renderCatalogSwitch() {
   // The bakery/restaurant switch was removed: both catalogues share one page.
   const button = $("#catalogSwitch");
   if (!button) return;
-  if (!state.restaurantEnabled && state.catalogType === "bakery") { button.classList.add("hidden"); return; }
   button.classList.remove("hidden");
   const nextRestaurant = state.catalogType !== "restaurant";
   const label = state.lang === "ar" ? (nextRestaurant ? "أصناف المطعم" : "أصناف المخبز") : (nextRestaurant ? "Restaurant items" : "Bakery items");
@@ -1858,10 +1835,6 @@ function normalizeCovers(list) {
     nameScale: Math.min(1.3, Math.max(0.5, Number(cover?.nameScale) || 1)),
     // «إخفاء الاسم فوق صورة الغلاف»: الاسم مكتوب داخل الصورة نفسها، فما نكرره فوقها.
     hideName: cover?.hideName === true,
-    // للمخبز / للمطعم / للاثنين؛ twinOf = نسخة المطعم من غلاف المخبز.
-    sites: cover?.sites === "restaurant" || cover?.sites === "both" ? cover.sites : "bakery",
-    twinOf: String(cover?.twinOf || ""),
-    catalogType: cover?.twinOf || cover?.catalogType === "restaurant" ? "restaurant" : "bakery",
     size: cover?.size === "full" ? "full" : "half",
     image: String(cover?.image || ""),
     innerImage: String(cover?.innerImage || "").trim(),
@@ -1955,31 +1928,8 @@ function coverProducts(cover) {
   }
   return coverCategoryIds(cover).flatMap(id => categoryProducts(id));
 }
-// أغلفة كل موقع: المخبز يعرض الأغلفة الأصلية (للمخبز أو للاثنين)، والمطعم يعرض نسخ المطعم وأغلفته.
-function coverSite(cover) { return cover?.catalogType === "restaurant" ? "restaurant" : "bakery"; }
-function coverShownOn(cover, site) {
-  if (!cover) return false;
-  if (site === "bakery") return coverSite(cover) === "bakery" && cover.sites !== "restaurant";
-  if (coverSite(cover) !== "restaurant") return false;
-  const original = cover.twinOf ? (state.covers || []).find(item => item.id === cover.twinOf) : null;
-  return !original || original.sites !== "bakery";
-}
-function siteCovers(site = currentSite()) { return (state.covers || []).filter(cover => coverShownOn(cover, site)); }
-// موقع المطعم يطلع زره بس لما يكون فيه أصناف مفعّلة داخل أغلفته.
-function restaurantSiteReady() {
-  if (!state.restaurantEnabled || PICKER_MODE) return false;
-  const previous = state.site;
-  state.site = "restaurant";
-  try { return siteCovers("restaurant").some(cover => coverProducts(cover).length); } finally { state.site = previous; }
-}
-function needsSiteChoice() { return !PICKER_MODE && !activeCover() && !activeProductFilter() && !state.site && restaurantSiteReady(); }
-function setSite(site) {
-  state.site = site === "restaurant" ? "restaurant" : site === "bakery" ? "bakery" : "";
-  try { if (state.site) sessionStorage.setItem("figsSite", state.site); else sessionStorage.removeItem("figsSite"); } catch { /* بدون تخزين: يبقى للصفحة الحالية */ }
-}
 function visibleCovers() {
-  if (activeProductFilter() || needsSiteChoice()) return [];
-  return siteCovers().filter(cover => coverProducts(cover).length);
+  return activeProductFilter() ? [] : (state.covers || []).filter(cover => coverProducts(cover).length);
 }
 function activeCover() { return state.activeCoverId ? (state.covers || []).find(cover => cover.id === state.activeCoverId) || null : null; }
 // Headings and categories that live inside any cover: they leave the home page.
@@ -2244,17 +2194,10 @@ $("#newArrivalsTrack")?.addEventListener("click", event => {
 });
 
 function renderCatalogWorlds() {
-  // دخل على غلاف برابط مباشر: الموقع يصير موقع الغلاف (والسلة سلته).
-  const open = activeCover();
-  if (open && (!state.site || currentSite() !== coverSite(open))) { setSite(coverSite(open)); renderCartBar(); }
   renderNewArrivals();
   const host = $("#catalogWorlds");
   if (!host) return;
   if (PICKER_MODE) { host.classList.add("hidden"); host.innerHTML = ""; return; }
-  const choose = !activeCover() && needsSiteChoice();
-  document.documentElement.classList.toggle("site-choosing", choose);
-  // الشعار فوق: في المخبز اسم المخبز بس، وفي المطعم اسم المطعم بس؛ صفحة الاختيار تعرض الاثنين.
-  document.documentElement.dataset.site = choose ? "" : currentSite();
   // داخل غلاف: الأغلفة تنخفي بس (ما تنمسح)، عشان «رجوع» يرجعها مثل ما كانت بدون تحميل الفيديوات والحركات من جديد.
   if (activeCover()) {
     host.classList.add("hidden");
@@ -2262,8 +2205,8 @@ function renderCatalogWorlds() {
     return;
   }
   const covers = visibleCovers();
-  host.classList.toggle("hidden", !covers.length && !choose);
-  const markup = choose ? siteChooserMarkup() : covers.length ? `<div class="catalog-worlds-grid">${covers.map(coverTileMarkup).join("")}</div>` : "";
+  host.classList.toggle("hidden", !covers.length);
+  const markup = covers.length ? `<div class="catalog-worlds-grid">${covers.map(coverTileMarkup).join("")}</div>${zaytoonMarkup()}` : "";
   // نفس الأغلفة: ما نعيد بناءها، عشان فيديو الغلاف يكمل تشغيله بدون انقطاع.
   if (host.dataset.markup === markup) { observeMotion(); return; }
   host.dataset.markup = markup;
@@ -2273,67 +2216,15 @@ function renderCatalogWorlds() {
   observeMotion();
 }
 
-const SITE_CHOICES = [
-  { site: "bakery", ar: ["اطلب من المخبز", "فرع اليرموك"], en: ["Order from the bakery", "Yarmouk branch"],
-    icon: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 20.5h17M5.5 20.5v-8.2a6.5 6.5 0 0 1 13 0v8.2M8 20.5v-5.2a4 4 0 0 1 8 0v5.2M9 9.7h6M12 5.7c.9 1.1 1.4 2 1.4 2.8a1.4 1.4 0 1 1-2.8 0c0-.8.5-1.7 1.4-2.8Z"/></svg>` },
-  { site: "restaurant", ar: ["اطلب من المطعم", "فرع أبو الحصانية"], en: ["Order from the restaurant", "Abu Al Hasaniya branch"],
-    icon: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 3v6.2a3.2 3.2 0 0 0 6.4 0V3M7.6 3v5.2M9.8 3v5.2M8.7 12.4V21M17.2 3v18M17.2 3c2.3 1.5 2.3 6.3 0 7.8h-2.1"/></svg>` }
-];
-// أول ما يدخل الزائر: بطاقتين كبار تحت بعض بصورة من كل موقع، وكل بطاقة موقع مستقل بسلته (نفس الحساب).
-const SITE_CHOICE_COVERS = { bakery: ["cover-bread", "cover-pastries"], restaurant: ["rt-cover-breakfast", "rt-cover-lunch", "rt-cover-starters"] };
-function siteChoiceImage(site) {
-  const list = siteCovers(site).filter(cover => cover.image && cover.imageMode !== "animated" && !cover.video);
-  const preferred = SITE_CHOICE_COVERS[site].map(id => list.find(cover => cover.id === id)).find(Boolean);
-  return (preferred || list[0])?.image || "";
-}
-function siteChooserMarkup() {
+// زيتون (المساعد على الواتساب) تحت الأغلفة في الرئيسية.
+function zaytoonMarkup() {
   const ar = state.lang === "ar";
-  return `<div class="site-chooser">
-    <h2 class="site-chooser-title">${ar ? "من وين تبي تطلب؟" : "Where would you like to order from?"}</h2>
-    ${SITE_CHOICES.map(choice => {
-      const [title, branch] = ar ? choice.ar : choice.en;
-      const image = siteChoiceImage(choice.site);
-      return `<button type="button" class="site-choice ${choice.site}" data-site-choice="${choice.site}">
-        ${image ? `<img src="${escapeHtml(image)}" alt="" decoding="async">` : ""}
-        <span class="site-choice-text"><b>${escapeHtml(title)}</b><small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/></svg>${escapeHtml(branch)}</small></span>
-        <span class="site-choice-go">${ar ? "ابدأ الطلب" : "Start order"} <i aria-hidden="true">${ar ? "‹" : "›"}</i></span>
-      </button>`;
-    }).join("")}
-    <div class="site-chooser-contact">
+  return `<div class="home-zaytoon">
     <a class="zaytoon-cta" href="https://wa.me/96598060445?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85" target="_blank" rel="noopener" aria-label="${ar ? "تواصل مع زيتون، مساعدك الشخصي بالذكاء الاصطناعي" : "Chat with Zaytoon, our AI assistant"}">
       <span class="zaytoon-bubble">${ar ? "تواصل الآن مع مساعدك الشخصي بالـ<b>AI</b> الخاص بنا 🫒" : "Chat now with our personal <b>AI</b> assistant 🫒"}</span>
       <img src="zaytoon.webp" alt="" width="60" height="60" decoding="async"><i aria-hidden="true"></i>
     </a>
-    <details class="site-chooser-wa">
-      <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>${ar ? "تواصل معنا واتساب" : "Chat with us on WhatsApp"}</summary>
-      <div>${[["96566906605", "فرع التوصيل", "Delivery"], ["96565162277", "فرع اليرموك", "Yarmouk branch"], ["96599176512", "فرع أبو الحصانية", "Abu Al-Hasaniya branch"]].map(([phone, nameAr, nameEn]) => `<a href="https://wa.me/${phone}" target="_blank" rel="noopener">${ar ? nameAr : nameEn}</a>`).join("")}</div>
-    </details>
-    </div>
   </div>`;
-}
-function refreshSiteView() {
-  state.activeCategory = "all"; state.activeHeadingId = ""; state.activeSubheadingId = "";
-  renderCategories();
-  renderProductSections();
-  renderCartBar();
-  syncAllProductQuantityControls();
-}
-document.addEventListener("click", event => {
-  const button = event.target.closest("[data-site-choice]");
-  if (!button) return;
-  event.preventDefault();
-  setSite(button.dataset.siteChoice);
-  history.pushState({ cover: "" }, "", `${siteHomePath()}${keptSearch()}`);
-  refreshSiteView();
-  window.scrollTo({ top: 0, behavior: "auto" });
-});
-// «العودة إلى القائمة الرئيسية»: يرجع للزرين عشان يختار المخبز أو المطعم.
-function returnToSiteChoice() {
-  setSite("");
-  if (activeCover()) openCover("");
-  else history.pushState({ cover: "" }, "", `${APP_BASE}${keptSearch()}`);
-  refreshSiteView();
-  window.scrollTo({ top: 0, behavior: "auto" });
 }
 
 // مرحلة التحميل: الأغلفة تبقى رمادية لين يجهز فيديو الغلاف (أو ٦ ثواني كحد أقصى)، ثم تظهر كلها مع بعض.
@@ -2372,7 +2263,7 @@ function holdForCoverVideos(host) {
   const pendingVideos = videos.filter(video => !readyCoverVideos.has(video.currentSrc || video.src) && video.readyState < 3);
   const limit = (window.innerHeight || 800) * 2;
   const width = window.innerWidth || 400;
-  const images = [...host.querySelectorAll(".world-tile img, .site-choice img")].filter(img => {
+  const images = [...host.querySelectorAll(".world-tile img")].filter(img => {
     const box = img.getBoundingClientRect();
     return box.top < limit && box.bottom > -50 && box.right > -50 && box.left < width + 50;
   });
@@ -2468,12 +2359,7 @@ function slugify(text) {
 }
 // أحرف إنجليزية وأرقام بس، عشان الرابط ما يتحول لرموز % لما ينسخ.
 function asciiSlug(text) { return slugify(text).normalize("NFKD").replace(/[^a-z0-9-]+/g, "").replace(/-+/g, "-").replace(/^-|-$/g, ""); }
-function coverSlug(cover) { return `${cover.twinOf ? "r-" : ""}${coverPathSlug(cover)}`; }
-// داخل /b/ أو /r/ الغلاف باسمه بدون «r-» (نسخة المطعم /r/lunch/ مو /r-lunch/).
-function coverPathSlug(cover) { return asciiSlug(cover.nameEn) || String(cover.twinOf || cover.id).toLowerCase(); }
-function sitePrefix(site) { return site === "restaurant" ? "r/" : site === "bakery" ? "b/" : ""; }
-// الموقع اللي يقرا منه الرابط الحالي: /b/ أو /r/ بالرابط. الروابط القديمة بدونها كانت للمخبز (والمطعم «r-»).
-function routeSite() { return siteFromPath() || "bakery"; }
+function coverSlug(cover) { return asciiSlug(cover.nameEn) || String(cover.id).toLowerCase(); }
 function productSlug(item) { return asciiSlug(item.nameEn) || String(item.id).toLowerCase(); }
 // رابط القسم داخل الغلاف: /اسم-الغلاف/اسم-القسم/ (بالإنجليزي)، يتغير وانت تنزل بين الأقسام.
 function categorySlug(category) { return asciiSlug(category.nameEn) || String(category.id).toLowerCase(); }
@@ -2501,14 +2387,14 @@ function routeSegments() {
   if (path.startsWith(base)) path = path.slice(base.length);
   const segments = path.split("/").map(part => part.trim().toLowerCase()).filter(Boolean).filter(part => !/\.html?$/i.test(part));
   const rest = segments[0] === "en" ? segments.slice(1) : segments;
+  // روابط قديمة: /b/… و /r/… (المخبز والمطعم) و«r-» قبل اسم الغلاف تفتح نفس الصفحة في الموقع الواحد.
   return rest[0] === "b" || rest[0] === "r" ? rest.slice(1) : rest;
 }
-// رابط الصفحة الرئيسية للموقع المختار: /b/ أو /r/، وبدون اختيار: الرئيسية.
-function siteHomePath() { return `${APP_BASE}${state.site === "restaurant" ? "r/" : state.site === "bakery" ? "b/" : ""}`; }
+function siteHomePath() { return APP_BASE; }
 function coverFromSegment(segment) {
   if (!segment) return null;
-  const matches = cover => cover.id.toLowerCase() === segment || coverSlug(cover) === segment || coverPathSlug(cover) === segment || (!cover.twinOf && (slugify(cover.nameAr) === segment || slugify(cover.nameEn) === segment));
-  return siteCovers(routeSite()).find(matches) || (state.covers || []).find(matches) || null;
+  const find = name => (state.covers || []).find(cover => cover.id.toLowerCase() === name || coverSlug(cover) === name || slugify(cover.nameAr) === name || slugify(cover.nameEn) === name) || null;
+  return find(segment) || (/^r-/.test(segment) ? find(segment.slice(2)) : null);
 }
 function productFromSegment(cover, segment) {
   if (!cover || !segment) return null;
@@ -2518,7 +2404,7 @@ function productFromSegment(cover, segment) {
 function coverForProduct(id) {
   const holds = cover => coverProducts(cover).some(item => sameCatalogId(item.id, id));
   const open = activeCover();
-  return open && holds(open) ? open : siteCovers().find(holds) || (state.covers || []).find(holds) || null;
+  return open && holds(open) ? open : (state.covers || []).find(holds) || null;
 }
 // منتجين بنفس الاسم (نسخ في أغلفة مختلفة) أو اسم منتج نفس اسم غلاف: الرابط يبقى /الغلاف/المنتج/.
 let sharedSlugCache = { covers: null, slugs: new Set() };
@@ -2527,20 +2413,19 @@ function productNeedsCover(item) {
   if (coverFromSegment(slug)) return true;
   if (sharedSlugCache.covers !== state.covers) {
     const owners = new Map();
-    (state.covers || []).filter(cover => !cover.twinOf).forEach(cover => coverProducts(cover).forEach(entry => { const key = productSlug(entry); if (!owners.has(key)) owners.set(key, new Set()); owners.get(key).add(String(entry.id)); }));
+    (state.covers || []).forEach(cover => coverProducts(cover).forEach(entry => { const key = productSlug(entry); if (!owners.has(key)) owners.set(key, new Set()); owners.get(key).add(String(entry.id)); }));
     sharedSlugCache = { covers: state.covers, slugs: new Set([...owners].filter(([, ids]) => ids.size > 1).map(([key]) => key)) };
   }
   return sharedSlugCache.slugs.has(slug);
 }
 function prettyPath(cover, item = null, category = null) {
   if (!cover) return siteHomePath();
-  // كل روابط المخبز تحت /b/ وكل روابط المطعم تحت /r/.
-  const base = `${APP_BASE}${sitePrefix(coverSite(cover))}`;
-  if (!item && category) return `${base}${coverPathSlug(cover)}/${categorySlug(category)}/`;
+  const base = APP_BASE;
+  if (!item && category) return `${base}${coverSlug(cover)}/${categorySlug(category)}/`;
   // الشرطة بالآخر تطابق مجلدات الصفحات المولّدة، فما يصير تحويل من GitHub.
   // المنتج رابطه باسمه بس، إلا لو اسمه نفس اسم غلاف (نادر) فيبقى تحت غلافه.
-  if (item) return productNeedsCover(item) ? `${base}${coverPathSlug(cover)}/${productSlug(item)}/` : `${base}${productSlug(item)}/`;
-  return `${base}${coverPathSlug(cover)}/`;
+  if (item) return productNeedsCover(item) ? `${base}${coverSlug(cover)}/${productSlug(item)}/` : `${base}${productSlug(item)}/`;
+  return `${base}${coverSlug(cover)}/`;
 }
 // Query parameters other than the old cover/filter ones stay on the address.
 function keptSearch() {
@@ -2554,7 +2439,7 @@ function productFromRoute() {
   const segments = routeSegments();
   if (segments.length > 1) return productFromSegment(coverFromSegment(segments[0]), segments[1]);
   if (!segments[0] || coverFromSegment(segments[0])) return null;
-  for (const cover of [...siteCovers(routeSite()), ...(state.covers || [])]) { const found = productFromSegment(cover, segments[0]); if (found) return found; }
+  for (const cover of state.covers || []) { const found = productFromSegment(cover, segments[0]); if (found) return found; }
   return null;
 }
 function coverIdFromUrl() {
@@ -2599,11 +2484,6 @@ function openCover(coverId, { push = true } = {}) {
   if (cover && !activeCover()) homeScrollY = window.scrollY;
   if (!push && state.activeCoverId === (cover ? cover.id : "")) return;
   state.activeCoverId = cover ? cover.id : "";
-  if (cover && currentSite() !== coverSite(cover)) { setSite(coverSite(cover)); renderCartBar(); syncAllProductQuantityControls(); }
-  else if (cover && !state.site) setSite(coverSite(cover));
-  // داخلين من رابط على الرئيسية (مثل خصم المنتج /?offer=): نخلي الخطوة اللي قبل الغلاف /b/ أو /r/،
-  // عشان رجوع المتصفح يرجع للموقع نفسه مو لشاشة الاختيار بين المخبز والمطعم.
-  if (push && cover && isSiteChoicePath()) history.replaceState(history.state, "", `${siteHomePath()}${keptSearch()}`);
   if (push) history.pushState({ cover: state.activeCoverId }, "", `${prettyPath(cover)}${keptSearch()}`);
   // «رجوع» يستخدم رجوع المتصفح بس لما الغلاف انفتح من داخل الموقع (عشان ما يطلع برا الموقع من رابط مباشر).
   coverOpenedInApp = Boolean(cover) && push;
@@ -2618,11 +2498,6 @@ function openCover(coverId, { push = true } = {}) {
 }
 window.addEventListener("popstate", () => {
   const coverId = coverIdFromUrl();
-  // رجوع المتصفح بين الاختيارين و /b/ و /r/.
-  if (!coverId && !productFromRoute()) {
-    const site = siteFromPath() || (isSiteChoicePath() ? "" : state.site);
-    if (site !== state.site) { setSite(site); if (!activeCover()) refreshSiteView(); }
-  }
   openCover(coverId, { push: false });
 });
 
@@ -2639,7 +2514,7 @@ function sectionHeadingMarkup(category, matches) {
 
 function renderProductSections() {
   const sections = [];
-  const restaurantImageNotice = category => catalogTypeOf(category) === "restaurant"
+  const restaurantImageNotice = category => category.tablePhotos === true
     ? `<p class="restaurant-image-notice">جميع صور المنتجات هنا تم تصويرها كما تقدم لك في طاولة المطعم .. لذلك سيختلف التغليف عند طلبها للتوصيل</p>`
     : "";
   const ordered = viewCategories();
@@ -3407,11 +3282,6 @@ function openProductPage(id, push = true) {
   const trackedProduct = product(id);
   if (trackedProduct) trackStoreEvent("product_click", { productId: trackedProduct.id, productName: trackedProduct.name || trackedProduct.nameEn || "" });
   if (trackedProduct) recordProductView(trackedProduct.id);
-  // أول دخول من رابط منتج مباشر (بدون اختيار سابق): نثبت موقع المنتج، فـ«رجوع» يودي /b/ أو /r/ مو شاشة الاختيار.
-  if (trackedProduct && !state.site && !PICKER_MODE) {
-    setSite(catalogTypeOf(trackedProduct));
-    if (!activeCover()) refreshSiteView(); else { renderCartBar(); syncAllProductQuantityControls(); }
-  }
   if (!state.detailProductId && push) catalogScrollPosition = window.scrollY;
   state.detailProductId = String(id);
   renderProductDetail(id);
@@ -4186,10 +4056,6 @@ function renderDelivery() {
   forceDeliveryIfNoPickup();
   const pickupAvailable = checkoutOptions.pickup && pickupBranches().length > 0 && !tableReservationActive();
   if (state.mode === "pickup" && !pickupBranches().some(branch => branch.id === state.branch)) state.branch = "";
-  const restaurantPickup = state.mode === "pickup" && cartHasRestaurantItems();
-  // كل موقع يستلم من فرعه: المطعم من أبو الحصانية، والمخبز من اليرموك.
-  const pickupBranchId = restaurantPickup ? "abu" : "yarmouk";
-  if (state.mode === "pickup" && state.branch !== pickupBranchId) state.branch = pickupBranchId;
   if (state.mode === "delivery") ensureCheckoutAddress();
   const addresses = state.user.addresses || [];
   const deliveryForm = addresses.length ? `
@@ -4198,15 +4064,12 @@ function renderDelivery() {
         <span class="radio">${state.addressId === address.id ? "✓" : ""}</span><div><strong>${escapeHtml(address.areaName)} — ${money(areaDeliveryPrice({ name: address.areaName, price: address.price }))}</strong><small>${escapeHtml(address.details)}</small></div>
       </button>`).join("")}</div><button class="add-address-button" id="checkoutAddAddress">＋ ${state.lang === "ar" ? "إضافة عنوان جديد" : "Add new address"}</button>` :
     `<div class="empty-state">${accountIcons.address}<h3>${tr("noAddedAddresses")}</h3><button class="primary" id="checkoutAddAddress">＋ ${tr("addAddress")}</button></div>`;
-  const pickupForm = `<div class="branches">${pickupBranches().filter(branch => branch.id === pickupBranchId).map(branch => {
-    const unavailable = false;
-    return `
-    <button class="option branch-option ${state.branch === branch.id ? "selected" : ""} ${unavailable ? "unavailable" : ""}" data-branch="${branch.id}" aria-disabled="${unavailable}">
+  const pickupForm = `<div class="branches">${pickupBranches().map(branch => `
+    <button class="option branch-option ${state.branch === branch.id ? "selected" : ""}" data-branch="${branch.id}">
       <span class="radio"></span>
       <div class="branch-main"><strong>${escapeHtml(branchField(branch, "name"))}</strong><b>${escapeHtml(branchField(branch, "brand"))}</b></div>
       <div class="branch-meta"><small>${escapeHtml(branchField(branch, "address"))}</small><small class="branch-phone">${escapeHtml(branch.phone)}</small></div>
-    </button>`;
-  }).join("")}</div>`;
+    </button>`).join("")}</div>`;
   const truckIcon = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h11v9H3zM14 9h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>`;
   const storeIcon = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v10h16V10M3 6l2-3h14l2 3v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/><path d="M10 20v-5h4v5"/></svg>`;
   const modeTabs = pickupAvailable ? `<div class="mode-switch ${state.mode === "pickup" ? "is-pickup" : ""}" role="tablist" aria-label="${state.lang === "ar" ? "طريقة التسليم" : "Fulfillment"}"><span class="mode-thumb" aria-hidden="true"></span><button type="button" role="tab" aria-selected="${state.mode === "delivery"}" class="${state.mode === "delivery" ? "active" : ""}" id="deliveryTab">${truckIcon}<span>${tr("delivery")}</span></button><button type="button" role="tab" aria-selected="${state.mode === "pickup"}" class="${state.mode === "pickup" ? "active" : ""}" id="pickupTab">${storeIcon}<span>${state.lang === "ar" ? "استلام" : "Pickup"}</span></button></div>` : "";
@@ -4230,7 +4093,6 @@ function renderDelivery() {
   $("#checkoutAddAddress")?.addEventListener("click", () => openAccountDrawer("addressForm", { returnToCheckout: true }));
   $$("[data-checkout-address]").forEach(button => button.onclick = () => selectSavedAddress(button.dataset.checkoutAddress));
   $$("[data-branch]").forEach(button => button.onclick = () => {
-    if (button.getAttribute("aria-disabled") === "true") return toast(state.lang === "ar" ? "أصناف المطعم يتم استلامها من فرع أبو الحصانية فقط" : "Restaurant items can only be picked up from Abu Al Hasaniya branch", "error");
     state.branch = button.dataset.branch; state.paymentRequestId = ""; renderDelivery();
   });
   $("#next2").onclick = () => {
@@ -4999,7 +4861,7 @@ async function payShareCompleted(id, data = null) {
     $("#steps").classList.add("hidden");
     return showSuccess();
   }
-  clearSiteCart();
+  clearCart();
   persistCart();
   renderCartBar();
   syncAllProductQuantityControls();
@@ -5319,7 +5181,7 @@ function currentInvoiceModel() {
     ? asapDeliveryWindow(new Date(approvedAt))
     : null;
   return {
-    orderId: state.order, catalogType: cartHasRestaurantItems() ? "restaurant" : "bakery", createdAt: approvedAt, customerName: state.user?.name || state.name,
+    orderId: state.order, catalogType: orderCatalogType(), createdAt: approvedAt, customerName: state.user?.name || state.name,
     phone: state.user?.phone || state.phone, mode: state.mode, areaName: state.area?.name || "",
     address: state.address, branchId: state.branch,
     deliveryTiming: state.deliveryTiming,
@@ -5344,7 +5206,7 @@ function showSuccess() {
   saveCompletedOrder(order);
   // لا ننتظر الإرسال حتى لا تتأخر صفحة نجاح الطلب؛ الفاتورة تُولّد من الملف الموحّد online-invoice.js.
   sendInvoiceToWhatsApp(order);
-  clearSiteCart(order?.catalogType === "restaurant" ? "restaurant" : order?.catalogType === "bakery" ? "bakery" : currentSite());
+  clearCart();
   persistCart();
   renderCartBar();
   syncAllProductQuantityControls();
@@ -5352,7 +5214,7 @@ function showSuccess() {
   $("#checkoutTitle").textContent = tableBooked ? "تم حجز الطاولة" : tr("received");
   $("#checkoutBody").innerHTML = `<div class="success"><div class="check">✓</div><h3>${tableBooked ? "تم حجز الطاولة" : tr("received")}</h3><p>${tr("orderNumber")}</p><strong class="order-no">${escapeHtml(state.order)}</strong>${tableBooked ? `<div class="success-delivery-time"><small>موعد الحجز</small><strong>${escapeHtml(`${state.tableReservation.date} ${state.tableReservation.hour}:${state.tableReservation.minute}`)}</strong></div>` : `<div class="success-delivery-time"><small>${order.mode === "pickup" ? tr("pickupStatus") : tr("expectedDeliveryTime")}</small><strong>${escapeHtml(deliveryTimeSummary(order))}</strong></div>`}<div class="actions" style="width:min(420px,100%)"><button class="secondary" id="newOrder">${tr("backStore")}</button><button class="primary" id="orderDetailsButton">${tr("viewOrderDetails")}</button></div></div>`;
   $("#newOrder").onclick = () => {
-    clearSiteCart();
+    clearCart();
     persistCart();
     renderCartBar();
     syncAllProductQuantityControls();
@@ -5794,29 +5656,24 @@ function applyCatalog(catalog, cache = true, fromServer = false) {
   }
   const signature = JSON.stringify([
     catalog.version || "", catalog.updatedAt || "",
-    catalog.restaurantEnabled !== false, catalog.newArrivalsEnabled !== false,
+    catalog.newArrivalsEnabled !== false,
     catalog.appearance || {}, catalog.advertisement || {},
     catalog.headings || [], catalog.productFilters || [], catalog.precautionQuestions || [], catalog.covers || [], catalog.qualityStrip || null,
     catalog.categories.map(category => [category.id, category.catalogType || "bakery", category.active !== false, category.order, category.nameAr, category.nameEn, category.productLayout || ""]),
     catalog.products.map(item => [item.id, item.catalogType || "bakery", item.active !== false, item.availability || null, item.inventory || null, item.originalPrice || 0, item.category, item.order, item.price, item.name, item.nameEn, item.image, item.isNew, item.newOrder, item.options || null, item.preparation || null, item.description || "", item.offer || null]),
-    catalog.deliveryAreas.map(area => [area.id, area.nameAr || area.name, area.nameEn, area.price, area.restaurantPrice ?? null, area.order])
+    catalog.deliveryAreas.map(area => [area.id, area.nameAr || area.name, area.nameEn, area.price, area.branch || '', area.order])
   ]);
   if (signature === catalogSignature) return true;
   catalogSignature = signature;
   state.precautionQuestions = normalizePrecautionQuestions(catalog.precautionQuestions);
   state.newArrivalsEnabled = catalog.newArrivalsEnabled !== false;
+  catalog = withoutTwins(catalog);
   const visibleCategories = catalog.categories.filter(category => category.active !== false);
   const visibleCategoryIds = new Set(visibleCategories.map(category => String(category.id)));
   const visibleProducts = catalog.products.filter(item =>
     item.active !== false && visibleCategoryIds.has(String(item.category || ""))
   );
   state.categories = visibleCategories;
-  // A product belongs to the bakery or the restaurant through its category, so
-  // an order that contains any restaurant-category item becomes a restaurant order.
-  const categoryTypes = new Map(visibleCategories.map(category => [String(category.id), catalogTypeOf(category)]));
-  visibleProducts.forEach(item => { item.catalogType = categoryTypes.get(String(item.category || "")) || catalogTypeOf(item); });
-  state.restaurantEnabled = catalog.restaurantEnabled !== false;
-  if (!state.restaurantEnabled && state.catalogType === "restaurant") state.catalogType = "bakery";
   renderCatalogSwitch();
   state.headings = Array.isArray(catalog.headings) ? catalog.headings : [];
   state.covers = normalizeCovers(catalog.covers);
@@ -5835,13 +5692,6 @@ function applyCatalog(catalog, cache = true, fromServer = false) {
   }
   if (!state.productFilters.some(filter => filter.id === state.activeProductFilterId)) state.activeProductFilterId = "";
   state.products = applyRestaurantProductImages(visibleProducts);
-  // رابط قديم بدون /b/ أو /r/: يفتح على الموقع اللي فيه الغلاف أو المنتج (المخبز أول، و«r-» للمطعم).
-  if (!catalogReady && !PICKER_MODE && !siteFromPath() && !isSiteChoicePath()) {
-    const before = state.site, first = /^r-/.test(routeSegments()[0] || "") ? "restaurant" : "bakery";
-    const found = [first, first === "bakery" ? "restaurant" : "bakery"].find(site => { state.site = site; return coverIdFromUrl(); });
-    setSite(found || before);
-    if (found) state.activeCoverId = coverIdFromUrl();
-  }
   state.areas = Array.isArray(catalog?.deliveryAreas) ? catalog.deliveryAreas : [];
   if (state.area) {
     const currentAreaName = state.area.name || state.area.nameAr;
@@ -5851,7 +5701,7 @@ function applyCatalog(catalog, cache = true, fromServer = false) {
   renderProductFilters();
   state.advertisement = normalizeAdvertisement(catalog.advertisement);
   const visibleProductIds = new Set(visibleProducts.map(item => String(item.id)));
-  let removedCartItem = false;
+  let removedCartItem = renameTwinCartItems();
   Object.keys(state.cart).forEach(cartKey => {
     const entry = state.cart[cartKey];
     const productId = String(entry?.productId || cartKey.split("::")[0]);
@@ -6090,9 +5940,8 @@ function renderSideMenu() {
        <button type="button" class="logout" data-side-account="logout">${accountIcons.logout}<span>${tr("logout")}</span></button>`
     : `<button type="button" class="side-menu-login" data-side-account="login">${sideMenuIcons.login}<span>${tr("login")}</span></button>`;
   const covers = visibleCovers();
-  const backToChoice = restaurantSiteReady() && state.site ? `<button type="button" class="side-menu-site-back" data-side-site-back>${sideMenuIcons.home}<span>${ar ? "العودة إلى القائمة الرئيسية" : "Back to the main menu"}</span></button>` : "";
-  coversHost.classList.toggle("hidden", !covers.length && !backToChoice);
-  coversHost.innerHTML = backToChoice + (covers.length ? `<h3>${escapeHtml(tr("browseCovers"))}</h3>
+  coversHost.classList.toggle("hidden", !covers.length);
+  coversHost.innerHTML = (covers.length ? `<h3>${escapeHtml(tr("browseCovers"))}</h3>
     <button type="button" data-side-cover="" class="${activeCover() ? "" : "active"}">${sideMenuIcons.home}<span>${ar ? "الرئيسية" : "Home"}</span></button>
     ${covers.map(cover => `<button type="button" data-side-cover="${escapeHtml(cover.id)}" class="${state.activeCoverId === cover.id ? "active" : ""}">${coverMenuImage(cover) ? `<img src="${escapeHtml(coverMenuImage(cover))}" alt="" loading="lazy">` : `<i></i>`}<span>${escapeHtml(coverText(cover, "name"))}</span></button>`).join("")}` : "");
 }
@@ -6121,15 +5970,12 @@ $("#sideMenu")?.addEventListener("click", event => {
     if (accountAction === "logout") return logout();
     return openAccountDrawer(accountAction);
   }
-  if (event.target.closest("[data-side-site-back]")) { setSideMenu(false); returnToSiteChoice(); return; }
   const coverButton = event.target.closest("[data-side-cover]");
   if (coverButton) { setSideMenu(false); openCover(coverButton.dataset.sideCover); }
 });
 document.addEventListener("keydown", event => { if (event.key === "Escape" && !$("#sideMenu")?.classList.contains("hidden")) setSideMenu(false); });
 $("#homeLanguageToggle")?.addEventListener("click", () => setLanguage(state.lang === "ar" ? "en" : "ar"));
-$("#headerLanguageToggle")?.addEventListener("click", () => setLanguage(state.lang === "ar" ? "en" : "ar"));
 // قائمة واتساب بصفحة الخيارين تنقفل لما يضغط برا.
-document.addEventListener("click", event => { $$(".site-chooser-wa[open]").forEach(box => { if (!box.contains(event.target)) box.open = false; }); });
 $("#languageToggle")?.addEventListener("click", () => { if (!$("#sideMenu")?.classList.contains("hidden")) setTimeout(renderSideMenu, 0); });
 $("#brandHome")?.addEventListener("click", event => { event.preventDefault(); if (activeCover()) openCover(""); else window.scrollTo({ top: 0, behavior: "smooth" }); });
 

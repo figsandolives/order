@@ -1,7 +1,6 @@
 /* زيتون: المساعد الذكي على الواتساب (98060445) */
 /* الصفحة الرئيسية: زر الواتساب وجنبه يمين أيقونة زيتون وفقاعة رسالة طالعة منه */
-.site-chooser-contact{display:flex;align-items:center;justify-content:center;gap:14px;margin:62px 0 10px}
-.site-chooser-contact .site-chooser-wa{margin:0}
+.home-zaytoon{display:flex;justify-content:center;margin:70px 0 14px}
 .zaytoon-cta{position:relative;flex:0 0 auto;width:60px;height:60px;border-radius:50%;display:block;-webkit-tap-highlight-color:transparent}
 .zaytoon-cta img{position:relative;z-index:1;width:100%;height:100%;border-radius:50%;display:block;border:3px solid #fff;box-shadow:0 10px 24px rgba(23,63,50,.32);animation:zyFloat 3.2s ease-in-out infinite}
 /* موجتين تطلع من الأيقونة مثل نبض الاتصال */
@@ -24,3 +23,6 @@
 .whatsapp-menu a.wa-zaytoon{display:flex;align-items:center;gap:8px;background:#e8f2e6;border:1px solid #cfe2cb;color:#194433}
 .whatsapp-menu a.wa-zaytoon img{width:30px;height:30px;border-radius:50%;flex:0 0 auto;border:2px solid #fff;box-shadow:0 3px 8px rgba(23,63,50,.2)}
 .whatsapp-menu a.wa-zaytoon small{display:block;font-size:.85em;font-weight:700;color:#3f7a3c}
+/* وسط الصفحة: الفقاعة بالنص فوق الأيقونة عشان ما تطلع عن طرف الشاشة */
+.home-zaytoon .zaytoon-bubble{right:-78px}
+.home-zaytoon .zaytoon-bubble::after{right:101px}

@@ -48,10 +48,8 @@ if (!response.ok) throw new Error(`catalog ${response.status}`);
 const catalog = await response.json();
 if (!Array.isArray(catalog.products) || !Array.isArray(catalog.categories) || !Array.isArray(catalog.covers)) throw new Error("catalog shape");
 
-// نفس فلترة المنصة: الأقسام والمنتجات المفعّلة بس، والمطعم إذا كان شغّال.
-const restaurantEnabled = catalog.restaurantEnabled !== false;
-// نسخ المطعم (twinOf) نفس منتجات المخبز بأرقام ثانية: ما تنبني لها صفحات عشان روابط المنتجات تبقى كما هي.
-const categories = catalog.categories.filter(category => category.active !== false && !category.twinOf && (restaurantEnabled || category.catalogType !== "restaurant"));
+// نفس فلترة المنصة: الأقسام والمنتجات المفعّلة بس.
+const categories = catalog.categories.filter(category => category.active !== false && !category.twinOf);
 const categoryIds = new Set(categories.map(category => String(category.id)));
 const products = catalog.products.filter(item => item.active !== false && categoryIds.has(String(item.category || "")));
 const headings = Array.isArray(catalog.headings) ? catalog.headings : [];
@@ -263,7 +261,7 @@ for (const [slug, id] of Object.entries(RENAMED_PRODUCT_SLUGS)) {
 }
 
 for (const [dir, html] of redirects) if (!pages.has(dir) && !RESERVED.has(dir)) pages.set(dir, html);
-// /b/ = المخبز و /r/ = المطعم: نفس المنصة، والصفحة تفتح الموقع المختار مباشرة.
+// /b/ و /r/ (روابط قديمة للمخبز والمطعم): تفتح الموقع الواحد.
 for (const dir of ["b", "r"]) pages.set(dir, template);
 
 // امسح الصفحات القديمة اللي انشالت (من القائمة السابقة بس، ما نلمس غيرها).
