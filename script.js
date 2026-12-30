@@ -1999,12 +1999,27 @@ function coverVideoMarkup(cover, inner = false) {
   const poster = inner && cover.innerVideo ? cover.innerVideoPoster : cover.videoPoster;
   return `<video class="cover-video" src="${escapeHtml(src)}"${poster ? ` poster="${escapeHtml(poster)}"` : ""} muted autoplay loop playsinline preload="auto" disablepictureinpicture aria-hidden="true"></video>`;
 }
+// showcaseData.ring = { right: [], left: [] }: صور الأصناف مقصوصة بدون خلفية، مروحة على كل جهة من الشعار (الشكل في covers.css).
+const FAN_STEP = 2.6, FAN_MOVE = .95;
+function showcaseRingMarkup(cover) {
+  if (!cover.showcase) return "";
+  return ["right", "left"].map(side => {
+    const images = Array.isArray(cover.showcaseData?.ring?.[side]) ? cover.showcaseData.ring[side] : [];
+    if (images.length < 2) return "";
+    const total = images.length * FAN_STEP, at = seconds => `${(seconds / total * 100).toFixed(3)}%`;
+    const ease = "animation-timing-function:cubic-bezier(.55,0,.15,1)", turn = sign => `transform:rotate(calc(var(--dir) * ${sign}62deg))`;
+    const motion = `@keyframes rm-fan-${side}{0%{visibility:visible;${turn("")};${ease}}${at(FAN_MOVE)}{transform:none}${at(FAN_STEP)}{transform:none;${ease}}${at(FAN_STEP + FAN_MOVE)}{visibility:visible;${turn("-")}}${at(FAN_STEP + FAN_MOVE + .02)},100%{visibility:hidden;${turn("-")}}}`;
+    // الجهتين يتبادلون: اليسار يتحرك بنص المسافة بين حركتين من اليمين.
+    const shift = side === "left" ? FAN_STEP / 2 : 0;
+    return `<span class="rm-fan is-${side}" aria-hidden="true"><style>${motion}</style><span class="rm-fan-rim"></span>${images.map((src, i) => `<img src="${escapeHtml(src)}" alt="" width="470" height="320" decoding="async" style="animation:rm-fan-${side} ${total.toFixed(2)}s linear ${(i * FAN_STEP - total - shift).toFixed(2)}s infinite">`).join("")}</span>`;
+  }).join("");
+}
 function coverTileMarkup(cover) {
   if (cover.video) return `<a class="world-tile size-${cover.size} is-video${cover.glow ? " is-glow" : ""}" href="${escapeHtml(prettyPath(cover))}" data-cover-open="${escapeHtml(cover.id)}" aria-label="${escapeHtml(coverText(cover, "name"))}">${coverVideoMarkup(cover)}</a>`;
   const animated = cover.imageMode === "animated";
   return `<a class="world-tile size-${cover.size}${cover.showcase ? " is-showcase" : ""}${animated ? " is-animated" : ""}${cover.glow ? " is-glow" : ""}" href="${escapeHtml(prettyPath(cover))}" data-cover-open="${escapeHtml(cover.id)}"${cover.hideName ? ` aria-label="${escapeHtml(coverText(cover, "name"))}"` : ""}>
     ${animated ? coverMosaicMarkup(cover) : (cover.image ? `<img src="${escapeHtml(cover.image)}" alt="" loading="lazy" decoding="async">` : "")}
-    ${cover.hideName ? "" : `<span class="world-tile-copy"><strong><span style="--name-scale:${cover.nameScale}">${escapeHtml(coverText(cover, "name"))}</span></strong>${coverText(cover, "description") ? `<small>${escapeHtml(coverText(cover, "description"))}</small>` : ""}</span>`}
+    ${showcaseRingMarkup(cover)}${cover.hideName ? "" : `<span class="world-tile-copy"><strong><span style="--name-scale:${cover.nameScale}">${escapeHtml(coverText(cover, "name"))}</span></strong>${coverText(cover, "description") ? `<small>${escapeHtml(coverText(cover, "description"))}</small>` : ""}</span>`}
   </a>`;
 }
 
@@ -2315,7 +2330,7 @@ function updateCoverBannerVisibility() {
 window.addEventListener("scroll", updateCoverBannerVisibility, { passive: true });
 window.addEventListener("resize", updateCoverBannerVisibility, { passive: true });
 // ---- مشهد الغلاف (cover.showcase): showcase-ramadan.js يتحمّل عند الحاجة فقط ----
-const SHOWCASE_VERSION = "20261230-2";
+const SHOWCASE_VERSION = "20261230-4";
 let activeShowcase = null, showcaseLoading = null;
 function loadShowcase(cover) {
   if (showcaseLoading) return showcaseLoading;
@@ -2336,7 +2351,7 @@ function showcaseGroups(cover) {
     items: (Array.isArray(group.items) ? group.items : []).map(entry => {
       const item = visible.get(String(entry.id)), options = item && productOptions(item)?.items;
       if (!options || productIsSoldOut(item) || (item.availability?.status || "available") !== "available") return null;
-      return { id: String(item.id), side: entry.side, diet: /الطيبات/.test(group.nameAr || ""), image: productImages(item)[0] || "", name: String((state.lang === "ar" ? entry.nameAr : entry.nameEn) || productName(item)), nameOther: state.lang === "ar" ? String(entry.nameEn || item.nameEn || "") : "", options: options.map(option => ({ id: option.id, name: state.lang === "ar" ? option.nameAr : option.nameEn, price: option.price })) };
+      return { id: String(item.id), side: entry.side, diet: /الطيبات/.test(group.nameAr || ""), image: productImages(item)[0] || "", lead: String(cover.showcaseData[state.lang === "ar" ? "leadAr" : "leadEn"] || ""), name: String((state.lang === "ar" ? entry.nameAr : entry.nameEn) || productName(item)), nameOther: state.lang === "ar" ? String(entry.nameEn || item.nameEn || "") : "", options: options.map(option => ({ id: option.id, name: state.lang === "ar" ? option.nameAr : option.nameEn, price: option.price })) };
     }).filter(Boolean)
   })).filter(group => group.items.length);
 }

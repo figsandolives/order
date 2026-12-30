@@ -148,25 +148,20 @@
 
   // ---- الأصناف ----
   const TEXT = {
-    ar: { dough: "سمبوسة بالقمح الكامل والخميرة الطبيعية", prep: "اطلب الآن.. واستلم بعد يوم أو يومين", order: "وقت الطلب", day: "بعد يوم", days: "بعد يومين", add: "أضف للسلة", more: "زيادة", less: "تقليل", diet: "يصلح لنظام الطيبات", currency: "د.ك" },
-    en: { dough: "Samosa with whole wheat & natural sourdough", prep: "Order now.. get it in 1 or 2 days", order: "You order", day: "1 day", days: "2 days", add: "Add to cart", more: "Increase", less: "Decrease", diet: "Suits Al-Tayyibat diet", currency: "KD" }
+    ar: { prep: "اطلب الآن.. واستلم بعد يوم أو يومين", add: "أضف للسلة", more: "زيادة", less: "تقليل", diet: "يصلح لنظام الطيبات", currency: "د.ك" },
+    en: { prep: "Order now.. get it in 1 or 2 days", add: "Add to cart", more: "Increase", less: "Decrease", diet: "Suits Al-Tayyibat diet", currency: "KD" }
   };
   const TRIANGLE = `<svg class="rm-fold" viewBox="0 0 100 80" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M50 12 L84 70 L16 70 Z"/></svg>`;
-  function prepMarkup(text) {
-    return `<div class="rm-prep"><strong>${text.prep}</strong>
-      <div class="rm-days" aria-hidden="true"><i class="rm-rail"></i><i class="rm-window"></i>
-        <span class="rm-stop"><b></b><small>${text.order}</small></span><span class="rm-stop"><b></b><small>${text.day}</small></span><span class="rm-stop"><b></b><small>${text.days}</small></span>
-        <i class="rm-moon"><svg viewBox="0 0 24 24"><path d="M16.8 3.2A9.6 9.6 0 1 0 21 17.6 8.2 8.2 0 0 1 16.8 3.2Z"/></svg></i></div></div>`;
-  }
   // نوع من نظام الطيبات: سهم يطلع من السمبوسة نفسها ويوصل للكادر، ثم ينفتح الكادر.
   const dietMarkup = text => `<svg class="rm-arrow" viewBox="0 0 400 300" aria-hidden="true"><path class="rm-arrow-line" pathLength="1" d="M176 172C116 176 82 138 84 78"/><path class="rm-arrow-head" pathLength="1" d="M70 93L84 75L99 91"/></svg><span class="rm-diet"><span>${text.diet}</span></span>`;
   const CART = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.3 11.2h10.3L20 7.6H6.2"/><circle cx="9" cy="19.4" r="1.5"/><circle cx="16.6" cy="19.4" r="1.5"/></svg>`;
   // كل نوع كرت مستقل: صورته، تحتها اسمه، وتحته خيارين كل واحد بسعره وزر إضافة صريح.
   function itemMarkup(item, text, context) {
     const { escapeHtml: safe, lang } = context;
+    const full = [item.lead, item.name].filter(Boolean).join(" ");
     const price = value => Number(value) % 1 ? Number(value).toFixed(3) : String(Number(value));
     const option = (entry, i) => {
-      const data = `data-rm-id="${safe(item.id)}" data-rm-option="${safe(entry.id)}"`, label = safe(`${item.name}، ${entry.name}`);
+      const data = `data-rm-id="${safe(item.id)}" data-rm-option="${safe(entry.id)}"`, label = safe(`${full}، ${entry.name}`);
       return `<div class="rm-option ${i ? "is-gold" : "is-green"}" ${data}>
           <span class="rm-kind">${safe(entry.name)}</span><span class="rm-cost"><b>${price(entry.price)}</b> ${text.currency}</span>
           <button type="button" class="rm-add" data-rm-add aria-label="${safe(text.add)}: ${label}">${CART}<span>${text.add}</span></button>
@@ -174,8 +169,8 @@
         </div>`;
     };
     return `<article class="rm-item is-${item.side === "left" ? "left" : "right"}${item.diet ? " is-diet" : ""}">
-      <button type="button" class="rm-photo" data-rm-open="${safe(item.id)}" aria-label="${safe(item.name)}"><span class="rm-reveal"><img src="${safe(item.image)}" alt="" width="1200" height="966" decoding="async"></span>${TRIANGLE}${item.diet ? dietMarkup(text) : ""}</button>
-      <h3>${safe(item.name)}</h3>${lang === "ar" && item.nameOther ? `<p lang="en" dir="ltr">${safe(item.nameOther)}</p>` : ""}
+      <button type="button" class="rm-photo" data-rm-open="${safe(item.id)}" aria-label="${safe(full)}"><span class="rm-reveal"><img src="${safe(item.image)}" alt="" width="1200" height="966" decoding="async"></span>${TRIANGLE}${item.diet ? dietMarkup(text) : ""}</button>
+      <h3>${item.lead ? `<small>${safe(item.lead)}</small> ` : ""}<span>${safe(item.name)}</span></h3>${lang === "ar" && item.nameOther ? `<p lang="en" dir="ltr">${safe(item.nameOther.replace(/^with /, ""))}</p>` : ""}
       <div class="rm-options">${item.options.map(option).join("")}</div>
     </article>`;
   }
@@ -184,15 +179,14 @@
     const text = TEXT[context.lang] || TEXT.ar;
     stage.innerHTML = `<div class="rm" dir="${context.lang === "ar" ? "rtl" : "ltr"}">
       <div class="rm-scene"></div>
-      <header class="rm-intro"><p>${text.dough}</p></header>
-      ${prepMarkup(text)}
+      <p class="rm-prep">${text.prep}</p>
       <div class="rm-list">${context.items.map(item => itemMarkup(item, text, context)).join("")}</div>
     </div>`;
     const root = stage.firstElementChild, holder = root.querySelector(".rm-scene");
     const scene = createScene(holder, context.art);
     const began = performance.now();
     let scrolled = !context.intro;
-    const revealables = [...root.querySelectorAll(".rm-intro,.rm-prep,.rm-item")];
+    const revealables = [...root.querySelectorAll(".rm-prep,.rm-item")];
     const waiting = new Set();
     const show = element => { element.classList.add("is-in"); waiting.delete(element); };
     const release = () => { let i = 0; for (const element of [...waiting]) setTimeout(show, 140 * i++, element); };

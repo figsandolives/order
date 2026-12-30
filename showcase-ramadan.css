@@ -17,29 +17,8 @@ body.rm-cover #categories,body.rm-cover #headingNavigation,body.rm-cover #produc
 .is-done .rm-lamp[data-lamp="1"]{animation-duration:6.1s}.is-done .rm-lamp[data-lamp="2"]{animation-duration:5.6s}
 @keyframes rm-sway{0%,100%{transform:rotate(0)}25%{transform:rotate(2.6deg)}75%{transform:rotate(-2.6deg)}}
 
-.rm-intro{padding:6px 20px 0;text-align:center}
-.rm-intro p{margin:2px 0 0;font-size:15px;font-weight:600;line-height:1.7;color:#4f5e56;text-wrap:balance}
-.rm-intro>*{opacity:0;transform:translateY(18px);transition:opacity .6s,transform .9s var(--ease)}
-.rm-intro.is-in>*{opacity:1;transform:none}
-
-.rm-prep{width:min(420px,calc(100% - 40px));margin:22px auto 6px;text-align:center}
-.rm-prep strong{display:block;margin-inline:-16px;font-size:clamp(17px,4.9vw,24px);line-height:1.6;text-wrap:balance;font-weight:800;color:var(--ink);opacity:0;transition:opacity .6s}
-.rm-days{opacity:0;transition:opacity .5s .1s;position:relative;display:flex;justify-content:space-between;margin-top:20px}
-.rm-rail,.rm-window{position:absolute;top:8px;height:3px;border-radius:3px}
-.rm-rail{inset-inline:32px;background:#d8e0db}
-.rm-window{inset-inline:50% 32px;background:var(--o);transform:scaleX(0);transform-origin:right;transition:transform .7s var(--ease) 1.15s}
-[dir=ltr] .rm-window{transform-origin:left}
-.rm-stop{position:relative;width:64px;display:grid;justify-items:center;gap:8px}
-.rm-stop b{width:19px;height:19px;background:#fff;border:3px solid #c3cfc8;rotate:45deg;scale:.72;transition:border-color .4s,background .4s}
-.rm-stop small{font-size:12.5px;font-weight:700;color:#56655d;white-space:nowrap}
-.rm-moon{position:absolute;top:-8px;inset-inline-start:14px;width:36px;height:36px;display:grid;place-items:center;border-radius:50%;background:var(--g2);box-shadow:0 3px 10px #22332a33}
-.rm-moon svg{width:20px;height:20px;fill:var(--o)}
-.rm-days{--go:calc((min(420px,100vw - 40px) - 64px) * -.75)}[dir=ltr] .rm-days{--go:calc((min(420px,100vw - 40px) - 64px) * .75)}
-.rm-prep.is-in strong,.rm-prep.is-in .rm-days{opacity:1}
-.rm-prep.is-in .rm-moon{animation:rm-travel 1.9s cubic-bezier(.65,0,.2,1) .25s both}
-.rm-prep.is-in .rm-window{transform:scaleX(1)}
-.rm-prep.is-in .rm-stop:nth-of-type(n+2) b{border-color:var(--o);background:var(--o);transition-delay:1.2s}
-@keyframes rm-travel{from{transform:none}to{transform:translateX(var(--go)) rotate(-360deg)}}
+.rm-prep{margin:18px 14px 0;text-align:center;font-size:clamp(17px,5vw,26px);line-height:1.6;font-weight:800;text-wrap:balance;opacity:0;transform:translateY(16px);transition:opacity .5s,transform .8s var(--ease)}
+.rm-prep.is-in{opacity:1;transform:none}
 
 /* كل نوع كرت بحدود واضحة، فالصورة والاسم والسعر والزر ينقرون كشي واحد. */
 .rm-list{display:grid;gap:18px;margin-top:30px;padding:0 14px}
@@ -47,16 +26,17 @@ body.rm-cover #categories,body.rm-cover #headingNavigation,body.rm-cover #produc
 .rm-item.is-in{opacity:1;transform:none}
 .rm-photo{position:relative;display:block;width:100%;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 /* مثلث ذهبي ينرسم مثل طيّة السمبوسة، ثم ينفتح على الصورة. */
-.rm-reveal{display:block;aspect-ratio:4/3;overflow:hidden;clip-path:polygon(50% 58%,50% 58%,50% 58%);transition:clip-path 1.15s cubic-bezier(.6,0,.15,1) .42s}
-.rm-reveal img{display:block;width:100%;height:100%;object-fit:cover;transform:scale(1.22) rotate(-5deg);transition:transform 1.7s var(--ease) .5s}
+.rm-reveal{display:block;aspect-ratio:4/3;overflow:hidden;clip-path:polygon(50% 58%,50% 58%,50% 58%);transition:clip-path .85s cubic-bezier(.6,0,.15,1) .25s}
+.rm-reveal img{display:block;width:100%;height:100%;object-fit:cover;transform:scale(1.22) rotate(-5deg);transition:transform 1.3s var(--ease) .3s}
 .is-left .rm-reveal img{transform:scale(1.22) rotate(5deg)}
 .rm-fold{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transform-origin:50% 58%;overflow:visible}
 .rm-fold path{fill:none;stroke:var(--o);stroke-width:1.1;stroke-linejoin:round;opacity:0;stroke-dasharray:1 1;stroke-dashoffset:1}
 .rm-item.is-in .rm-reveal{clip-path:polygon(50% -120%,-110% 130%,210% 130%)}
 .rm-item.is-in .rm-reveal img{transform:none}
-.rm-item.is-in .rm-fold path{opacity:1;stroke-dashoffset:0;transition:stroke-dashoffset .5s cubic-bezier(.6,0,.3,1)}
-.rm-item.is-in .rm-fold{opacity:0;transform:scale(1.9);transition:transform .8s cubic-bezier(.6,0,.4,1) .45s,opacity .45s ease-in .6s}
+.rm-item.is-in .rm-fold path{opacity:1;stroke-dashoffset:0;transition:stroke-dashoffset .35s cubic-bezier(.6,0,.3,1)}
+.rm-item.is-in .rm-fold{opacity:0;transform:scale(1.9);transition:transform .65s cubic-bezier(.6,0,.4,1) .28s,opacity .35s ease-in .4s}
 .rm-item h3{margin:6px 16px 0;text-align:center;font-size:21px;font-weight:800;line-height:1.5;text-wrap:balance}
+.rm-item h3 small{display:block;font-size:14px;font-weight:700;line-height:1.55;color:#4f5e56}.rm-item h3 span{display:block}
 .rm-item p{margin:0 16px;text-align:center;font-size:13.5px;line-height:1.5;font-weight:600;color:#5c6b63}
 .rm-options{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:auto;padding:12px 14px 0}
 .rm-option{--c:var(--g);--on:#fff;display:grid;justify-items:center;gap:2px;padding:10px 8px 8px;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);--line:#d5dfd9;transition:box-shadow .25s}
@@ -77,18 +57,35 @@ body.rm-cover #categories,body.rm-cover #headingNavigation,body.rm-cover #produc
 
 /* «يصلح لنظام الطيبات»: الزاوية الفاضية من الصورة، عكس جهة السمبوسة الواقفة. */
 .rm-arrow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 0 1.5px #fff)}
-.rm-arrow path{fill:none;stroke:var(--g);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1.2;stroke-dashoffset:1.1}
+.rm-arrow path{fill:none;stroke:var(--red);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1.2;stroke-dashoffset:1.1}
 .is-left .rm-arrow{transform:scaleX(-1)}
-.rm-diet{position:absolute;top:14px;left:14px;padding:9px 16px 10px;border-radius:12px;background:var(--g);color:#fff;font-size:15px;font-weight:800;line-height:1.5;white-space:nowrap;clip-path:inset(100% 40% 0 40% round 12px);transition:clip-path .65s var(--ease) 2.15s}
+.rm-diet{position:absolute;top:14px;left:14px;padding:9px 16px 10px;border-radius:12px;background:var(--red);color:#fff;font-size:15px;font-weight:800;line-height:1.5;white-space:nowrap;clip-path:inset(100% 40% 0 40% round 12px);transition:clip-path .4s var(--ease) .8s}
 .is-left .rm-diet{left:auto;right:14px}
-.rm-diet span{display:block;opacity:0;transform:translateY(10px);transition:opacity .35s 2.4s,transform .6s var(--ease) 2.4s}
+.rm-diet span{display:block;opacity:0;transform:translateY(10px);transition:opacity .2s .88s,transform .4s var(--ease) .88s}
 .rm-item.is-in .rm-arrow path{stroke-dashoffset:0}
-.rm-item.is-in .rm-arrow-line{transition:stroke-dashoffset .6s cubic-bezier(.6,0,.3,1) 1.4s}
-.rm-item.is-in .rm-arrow-head{transition:stroke-dashoffset .25s ease-out 1.95s}
+.rm-item.is-in .rm-arrow-line{transition:stroke-dashoffset .35s cubic-bezier(.4,0,.3,1) .45s}
+.rm-item.is-in .rm-arrow-head{transition:stroke-dashoffset .15s ease-out .74s}
 .rm-item.is-in .rm-diet{clip-path:inset(0 0 0 0 round 12px)}
 .rm-item.is-in .rm-diet span{opacity:1;transform:none}
 @media(hover:hover){.rm-add:hover{filter:brightness(.93)}.rm-item.is-in .rm-photo:hover img{transform:scale(1.03);transition:transform .5s var(--ease)}}
+/* الجوال: كرتين جنب بعض، وخيارات كل كرت تحت بعض. */
+@media(max-width:639px){
+.rm-list{grid-template-columns:1fr 1fr;gap:10px;padding:0 10px}
+.rm-item{border-radius:18px;padding-bottom:8px}
+.rm-item:last-child:nth-child(odd){grid-column:1/-1;justify-self:center;width:calc(50% - 5px)}
+.rm-item h3{margin:4px 6px 0;font-size:15.5px;line-height:1.45}.rm-item h3 small{font-size:11.5px}
+.rm-item p{margin:0 8px;font-size:11.5px;line-height:1.4}
+.rm-options{grid-template-columns:1fr;gap:8px;padding:8px 8px 0}
+.rm-option{grid-template-columns:auto auto;justify-content:space-between;align-items:center;justify-items:stretch;gap:0 4px;padding:6px 6px 6px;border-radius:14px}
+.rm-kind{padding-inline-start:5px;font-size:13px}.rm-cost{padding-inline-end:5px;font-size:11.5px}.rm-cost b{font-size:19px}
+.rm-add,.rm-step{grid-column:1/-1;height:44px;margin-top:3px;border-radius:10px}
+.rm-add{font-size:13.5px}.rm-step{grid-template-columns:44px 1fr 44px}.rm-step button{height:44px;border-radius:10px}
+.rm-diet{top:7px;left:7px;padding:5px 9px 6px;border-radius:9px;font-size:11.5px}.is-left .rm-diet{right:7px}
+.rm-arrow path{stroke-width:6}
+.is-diet .rm-photo{padding-top:22px}.rm-arrow{top:22px;height:calc(100% - 22px)}
+}
+@media(max-width:350px){.rm-kind{padding-inline-start:2px;font-size:11.5px;white-space:nowrap}.rm-cost{padding-inline-end:2px;font-size:10.5px;white-space:nowrap}.rm-cost b{font-size:17px}.rm-add{gap:5px;font-size:12.5px}}
 @media(min-width:640px){.rm-list{grid-template-columns:1fr 1fr;gap:22px}}
 @media(min-width:1000px){.rm-list{grid-template-columns:repeat(3,1fr);margin-top:40px}}
-@media(prefers-reduced-motion:reduce){.rm *,.rm *::before,.rm *::after{transition:none!important;animation:none!important}.rm-prep.is-in .rm-moon{transform:translateX(var(--go))}}
+@media(prefers-reduced-motion:reduce){.rm *,.rm *::before,.rm *::after{transition:none!important;animation:none!important}}
 @media(max-width:760px){.rm{margin-inline:-12px}}
