@@ -153,7 +153,7 @@
   };
   const TRIANGLE = `<svg class="rm-fold" viewBox="0 0 100 80" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M50 12 L84 70 L16 70 Z"/></svg>`;
   // نوع من نظام الطيبات: سهم يطلع من السمبوسة نفسها ويوصل للكادر، ثم ينفتح الكادر.
-  const dietMarkup = text => `<svg class="rm-arrow" viewBox="0 0 400 300" aria-hidden="true"><path class="rm-arrow-line" pathLength="1" d="M150 172C112 173 91 148 92 112"/><path class="rm-arrow-head" pathLength="1" d="M82 122L92 109L103 121"/></svg><span class="rm-diet"><span>${text.diet}</span></span>`;
+  const dietMarkup = text => `<svg class="rm-arrow" viewBox="0 0 400 300" aria-hidden="true"><path class="rm-arrow-line" pathLength="1" d="M150 172C104 170 80 122 84 55"/><path class="rm-arrow-head" pathLength="1" d="M73 66L84 52L95 67"/></svg><span class="rm-diet"><span>${text.diet}</span></span>`;
   const CART = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.3 11.2h10.3L20 7.6H6.2"/><circle cx="9" cy="19.4" r="1.5"/><circle cx="16.6" cy="19.4" r="1.5"/></svg>`;
   // كل نوع بدون كادر: صورته سايحة مع الخلفية، وجنبها اسمه وخيارين، كل واحد بسعره وزر إضافة صريح.
   function itemMarkup(item, text, context) {

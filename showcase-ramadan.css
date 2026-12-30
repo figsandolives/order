@@ -71,7 +71,7 @@ body.rm-cover #categories,body.rm-cover #headingNavigation,body.rm-cover #produc
 .rm-arrow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 0 1.5px #fff)}
 .rm-arrow path{fill:none;stroke:var(--red);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1.2;stroke-dashoffset:1.1}
 .is-left .rm-arrow{transform:scaleX(-1)}
-.rm-diet{position:absolute;bottom:67%;left:2%;padding:4px 10px 5px;border-radius:8px;background:var(--red);color:#fff;font-size:12px;font-weight:800;line-height:1.5;white-space:nowrap;clip-path:inset(100% 40% 0 40% round 8px);transition:clip-path .4s var(--ease) .8s}
+.rm-diet{position:absolute;bottom:86%;left:2%;padding:4px 10px 5px;border-radius:8px;background:var(--red);color:#fff;font-size:12px;font-weight:800;line-height:1.5;white-space:nowrap;clip-path:inset(100% 40% 0 40% round 8px);transition:clip-path .4s var(--ease) .8s}
 .is-left .rm-diet{left:auto;right:2%}
 .rm-diet span{display:block;opacity:0;transform:translateY(10px);transition:opacity .2s .88s,transform .4s var(--ease) .88s}
 .rm-item.is-in .rm-arrow path{stroke-dashoffset:0}
