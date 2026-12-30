@@ -2335,7 +2335,13 @@ function updateCoverBannerVisibility() {
 window.addEventListener("scroll", updateCoverBannerVisibility, { passive: true });
 window.addEventListener("resize", updateCoverBannerVisibility, { passive: true });
 // ---- مشهد الغلاف (cover.showcase): showcase-ramadan.js يتحمّل عند الحاجة فقط ----
-const SHOWCASE_VERSION = "20261230-12";
+// رسم الشعار مرة وحدة لكل جهاز: أول دخول للغلاف فقط، وبعدها يطلع الشعار مكتمل على طول.
+function firstShowcaseVisit(coverId) {
+  const key = `figs-showcase-drawn:${coverId}`;
+  try { if (localStorage.getItem(key)) return false; localStorage.setItem(key, "1"); return true; }
+  catch { const seen = (firstShowcaseVisit.seen ||= new Set()); if (seen.has(key)) return false; seen.add(key); return true; }
+}
+const SHOWCASE_VERSION = "20261230-13";
 let activeShowcase = null, showcaseLoading = null;
 function loadShowcase(cover) {
   if (showcaseLoading) return showcaseLoading;
@@ -2368,7 +2374,7 @@ function renderShowcase(cover, stage) {
   document.body.classList.add("rm-cover");
   if (activeShowcase?.signature === signature) return;
   // نفس الغلاف تغيّر سعره أو لغته: نحدّث الأصناف بدون إعادة رسم الشعار.
-  const intro = activeShowcase?.coverId !== cover.id;
+  const intro = activeShowcase?.coverId !== cover.id && firstShowcaseVisit(cover.id);
   activeShowcase?.view?.destroy();
   const current = activeShowcase = { coverId: cover.id, signature, view: null };
   stage.dataset.markup = "showcase"; stage.innerHTML = "";
