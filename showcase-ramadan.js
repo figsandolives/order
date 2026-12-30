@@ -28,7 +28,7 @@
     const moon = written(art.moon, "moon", GOLD);
     const word = art.word.map((shape, i) => written(shape, `w${i}`, GREEN)).join("");
     const badge = art.badge.map((part, i) => i === 1 ? `<path d="${part.d}Z" fill="none" stroke="#fff" stroke-width="1.6"/>` : `<path d="${part.d}Z" fill="${part.f}" fill-rule="evenodd"/>`);
-    return `<svg class="rm-art" viewBox="8 96 814 600" role="img" aria-label="جديد رمضان ٢٠٢٧">
+    return `<svg class="rm-art" viewBox="8 96 814 462" role="img" aria-label="جديد رمضان ٢٠٢٧">
       <defs>${defs.join("")}<radialGradient id="${id}-glow"><stop offset="0" stop-color="#f3c878" stop-opacity=".55"/><stop offset="1" stop-color="#f3c878" stop-opacity="0"/></radialGradient></defs>
       <g transform="${place(MOON)}">
         <circle class="rm-halo" cx="272" cy="272" r="170" fill="url(#${id}-glow)"/>
@@ -63,17 +63,14 @@
     return strokes;
   }
 
-  function createScene(host, art, hero) {
-    // السمبوسة المفتوحة يمين تحت الكلمة، بنفس حركة الأصناف (مثلث ينرسم ثم ينفتح).
-    const photo = hero ? `<div class="rm-hero"><span class="rm-reveal"><img src="${hero}" alt="" width="1100" height="702"></span>${TRIANGLE}</div>` : "";
-    host.innerHTML = `${photo}${buildArt(art)}<canvas class="rm-dust" aria-hidden="true"></canvas>`;
+  function createScene(host, art) {
+    host.innerHTML = `${buildArt(art)}<canvas class="rm-dust" aria-hidden="true"></canvas>`;
     const svg = host.querySelector(".rm-art"), canvas = host.querySelector("canvas"), context = canvas.getContext("2d");
     const strokes = schedule(svg);
     const all = selector => [...svg.querySelectorAll(selector)];
     const city = all(".rm-city-part"), lamps = all(".rm-lamp"), year = all(".rm-year path");
     const plate = svg.querySelector(".rm-seal-plate"), sealText = svg.querySelector(".rm-seal-text"), halo = svg.querySelector(".rm-halo");
-    const END = 4.2, HERO_AT = 2.5;
-    const opening = host.querySelector(".rm-hero");
+    const END = 4.2;
     let frame = 0, started = 0, finished = false, dust = [], ratio = 1, scale = 1, lastDust = 0;
 
     function size() {
@@ -119,7 +116,7 @@
         for (let i = 0; i < 2; i += 1) dust.push({ x: x + (Math.random() - .5) * 14, y: y + (Math.random() - .5) * 14, vx: (Math.random() - .5) * 40, vy: 8 + Math.random() * 46, r: 1.6 + Math.random() * 4.2, life: 0, max: .6 + Math.random() * .8, turn: Math.random() * 3 });
       }
       context.setTransform(ratio * scale, 0, 0, ratio * scale, 0, 0);
-      context.clearRect(0, 0, 814, 600);
+      context.clearRect(0, 0, 814, 462);
       dust = dust.filter(bit => (bit.life += step) < bit.max);
       for (const bit of dust) {
         bit.x += bit.vx * step; bit.y += bit.vy * step;
@@ -131,7 +128,7 @@
     // نهاية الرسم: نشيل الأقنعة عشان ما يبقى أي حمل على الجوال، والفوانيس تتمايل بهدوء من CSS.
     function finish() {
       if (finished) return;
-      finished = true; cancelAnimationFrame(frame); render(99); opening?.classList.add("is-in");
+      finished = true; cancelAnimationFrame(frame); render(99);
       svg.querySelectorAll(".rm-written").forEach(path => path.removeAttribute("mask"));
       svg.querySelector("defs").querySelectorAll("mask").forEach(mask => mask.remove());
       lamps.forEach(lamp => { lamp.style.transform = ""; });
@@ -142,7 +139,6 @@
       if (!started) { started = now; lastDust = now; size(); }
       const t = (now - started) / 1000;
       if (t >= END) return finish();
-      if (t >= HERO_AT) opening?.classList.add("is-in");
       render(t); sprinkle(t, now);
       frame = requestAnimationFrame(tick);
     }
@@ -152,8 +148,8 @@
 
   // ---- الأصناف ----
   const TEXT = {
-    ar: { kinds: n => `${n} نوع جديد من السمبوسة`, dough: "بالقمح الكامل والخميرة الطبيعية", isNew: "جديد", prep: "يحتاج تحضير من يوم إلى يومين", order: "وقت الطلب", day: "بعد يوم", days: "بعد يومين", add: "أضف", currency: "د.ك", inCart: "في السلة" },
-    en: { kinds: n => `${n} new samosa fillings`, dough: "Whole wheat & natural sourdough", isNew: "New", prep: "Needs 1 to 2 days to prepare", order: "You order", day: "1 day", days: "2 days", add: "Add", currency: "KD", inCart: "in cart" }
+    ar: { dough: "سمبوسة بالقمح الكامل والخميرة الطبيعية", prep: "اطلب الآن.. واستلم بعد يوم أو يومين", order: "وقت الطلب", day: "بعد يوم", days: "بعد يومين", add: "أضف للسلة", more: "زيادة", less: "تقليل", diet: "يصلح لنظام الطيبات", currency: "د.ك" },
+    en: { dough: "Samosa with whole wheat & natural sourdough", prep: "Order now.. get it in 1 or 2 days", order: "You order", day: "1 day", days: "2 days", add: "Add to cart", more: "Increase", less: "Decrease", diet: "Suits Al-Tayyibat diet", currency: "KD" }
   };
   const TRIANGLE = `<svg class="rm-fold" viewBox="0 0 100 80" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M50 12 L84 70 L16 70 Z"/></svg>`;
   function prepMarkup(text) {
@@ -162,33 +158,41 @@
         <span class="rm-stop"><b></b><small>${text.order}</small></span><span class="rm-stop"><b></b><small>${text.day}</small></span><span class="rm-stop"><b></b><small>${text.days}</small></span>
         <i class="rm-moon"><svg viewBox="0 0 24 24"><path d="M16.8 3.2A9.6 9.6 0 1 0 21 17.6 8.2 8.2 0 0 1 16.8 3.2Z"/></svg></i></div></div>`;
   }
+  // نوع من نظام الطيبات: سهم يطلع من السمبوسة نفسها ويوصل للكادر، ثم ينفتح الكادر.
+  const dietMarkup = text => `<svg class="rm-arrow" viewBox="0 0 400 300" aria-hidden="true"><path class="rm-arrow-line" pathLength="1" d="M176 172C116 176 82 138 84 78"/><path class="rm-arrow-head" pathLength="1" d="M70 93L84 75L99 91"/></svg><span class="rm-diet"><span>${text.diet}</span></span>`;
+  const CART = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.3 11.2h10.3L20 7.6H6.2"/><circle cx="9" cy="19.4" r="1.5"/><circle cx="16.6" cy="19.4" r="1.5"/></svg>`;
+  // كل نوع كرت مستقل: صورته، تحتها اسمه، وتحته خيارين كل واحد بسعره وزر إضافة صريح.
   function itemMarkup(item, text, context) {
     const { escapeHtml: safe, lang } = context;
     const price = value => Number(value) % 1 ? Number(value).toFixed(3) : String(Number(value));
-    return `<article class="rm-item is-${item.side === "left" ? "left" : "right"}" data-rm-item="${safe(item.id)}">
-      <button type="button" class="rm-photo" data-rm-open="${safe(item.id)}" aria-label="${safe(item.name)}"><span class="rm-reveal"><img src="${safe(item.image)}" alt="" width="1200" height="966" decoding="async"></span>${TRIANGLE}</button>
-      <div class="rm-copy">
-        <span class="rm-new">${text.isNew}</span>
-        <h3><span>${safe(item.name)}</span></h3>${lang === "ar" && item.nameOther ? `<p lang="en" dir="ltr">${safe(item.nameOther)}</p>` : ""}
-        <div class="rm-prices">${item.options.map((option, i) => `<button type="button" class="rm-price ${i ? "is-gold" : "is-green"}" data-rm-add="${safe(item.id)}" data-rm-option="${safe(option.id)}" aria-label="${safe(`${text.add} ${item.name}، ${option.name}، ${price(option.price)} ${text.currency}`)}"><span>${safe(option.name)}</span><b>${price(option.price)}</b><em>${text.currency}</em><i data-rm-count></i></button>`).join("")}</div>
-      </div></article>`;
+    const option = (entry, i) => {
+      const data = `data-rm-id="${safe(item.id)}" data-rm-option="${safe(entry.id)}"`, label = safe(`${item.name}، ${entry.name}`);
+      return `<div class="rm-option ${i ? "is-gold" : "is-green"}" ${data}>
+          <span class="rm-kind">${safe(entry.name)}</span><span class="rm-cost"><b>${price(entry.price)}</b> ${text.currency}</span>
+          <button type="button" class="rm-add" data-rm-add aria-label="${safe(text.add)}: ${label}">${CART}<span>${text.add}</span></button>
+          <div class="rm-step" hidden><button type="button" data-rm-more aria-label="${safe(text.more)}: ${label}">+</button><output data-rm-count></output><button type="button" data-rm-less aria-label="${safe(text.less)}: ${label}">−</button></div>
+        </div>`;
+    };
+    return `<article class="rm-item is-${item.side === "left" ? "left" : "right"}${item.diet ? " is-diet" : ""}">
+      <button type="button" class="rm-photo" data-rm-open="${safe(item.id)}" aria-label="${safe(item.name)}"><span class="rm-reveal"><img src="${safe(item.image)}" alt="" width="1200" height="966" decoding="async"></span>${TRIANGLE}${item.diet ? dietMarkup(text) : ""}</button>
+      <h3>${safe(item.name)}</h3>${lang === "ar" && item.nameOther ? `<p lang="en" dir="ltr">${safe(item.nameOther)}</p>` : ""}
+      <div class="rm-options">${item.options.map(option).join("")}</div>
+    </article>`;
   }
 
   function mount(stage, context) {
     const text = TEXT[context.lang] || TEXT.ar;
-    const count = context.groups.reduce((sum, group) => sum + group.items.length, 0);
-    const number = context.lang === "ar" ? new Intl.NumberFormat("ar-KW").format(count) : count;
     stage.innerHTML = `<div class="rm" dir="${context.lang === "ar" ? "rtl" : "ltr"}">
       <div class="rm-scene"></div>
-      <header class="rm-intro"><h2>${text.kinds(number)}</h2><p>${text.dough}</p></header>
+      <header class="rm-intro"><p>${text.dough}</p></header>
       ${prepMarkup(text)}
-      ${context.groups.map(group => `<section class="rm-group"><h2 class="rm-group-title"><span>${context.escapeHtml(group.name)}</span></h2><div class="rm-list">${group.items.map(item => itemMarkup(item, text, context)).join("")}</div></section>`).join("")}
+      <div class="rm-list">${context.items.map(item => itemMarkup(item, text, context)).join("")}</div>
     </div>`;
     const root = stage.firstElementChild, holder = root.querySelector(".rm-scene");
-    const scene = createScene(holder, context.art, context.hero);
+    const scene = createScene(holder, context.art);
     const began = performance.now();
     let scrolled = !context.intro;
-    const revealables = [...root.querySelectorAll(".rm-intro,.rm-prep,.rm-group-title,.rm-item")];
+    const revealables = [...root.querySelectorAll(".rm-intro,.rm-prep,.rm-item")];
     const waiting = new Set();
     const show = element => { element.classList.add("is-in"); waiting.delete(element); };
     const release = () => { let i = 0; for (const element of [...waiting]) setTimeout(show, 140 * i++, element); };
@@ -209,15 +213,24 @@
     if (context.intro) scene.play(); else scene.finish();
     holder.addEventListener("click", () => { scene.finish(); scrolled = true; release(); });
     function syncCart() {
-      root.querySelectorAll("[data-rm-add]").forEach(button => {
-        const quantity = context.quantity(button.dataset.rmAdd, button.dataset.rmOption);
-        button.querySelector("[data-rm-count]").textContent = quantity ? String(quantity) : "";
-        button.classList.toggle("has-count", quantity > 0);
+      root.querySelectorAll(".rm-option").forEach(box => {
+        const quantity = context.quantity(box.dataset.rmId, box.dataset.rmOption);
+        const add = box.querySelector("[data-rm-add]"), step = box.querySelector(".rm-step");
+        const swap = step.hidden === quantity > 0, focused = swap && box.contains(document.activeElement);
+        add.hidden = quantity > 0; step.hidden = !quantity;
+        box.querySelector("[data-rm-count]").textContent = quantity || "";
+        box.classList.toggle("has-count", quantity > 0);
+        if (focused) (quantity ? step.querySelector("[data-rm-more]") : add).focus({ preventScroll: true });
       });
     }
     root.addEventListener("click", event => {
-      const add = event.target.closest("[data-rm-add]");
-      if (add) { context.add(add.dataset.rmAdd, add.dataset.rmOption); syncCart(); return; }
+      const box = event.target.closest(".rm-option");
+      if (box) {
+        const { rmId, rmOption } = box.dataset;
+        if (event.target.closest("[data-rm-add],[data-rm-more]")) context.add(rmId, rmOption);
+        else if (event.target.closest("[data-rm-less]")) context.remove(rmId, rmOption);
+        syncCart(); return;
+      }
       const open = event.target.closest("[data-rm-open]");
       if (open) context.open(open.dataset.rmOpen);
     });

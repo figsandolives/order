@@ -4,11 +4,10 @@ body.cover-mode.rm-cover .cover-stage{display:block}
 body.rm-cover #categories,body.rm-cover #headingNavigation,body.rm-cover #productSections{display:none!important}
 .rm{--g:#5a7263;--g2:#3e5348;--o:#e9b053;--red:#cf1e2a;--ink:#22332a;--ease:cubic-bezier(.16,1,.3,1);max-width:1120px;margin:0 auto;padding-bottom:56px;color:var(--ink);overflow-x:clip}
 .rm *{box-sizing:border-box}
-.rm-scene{position:relative;max-width:720px;margin:0 auto;padding:14px 0 0;aspect-ratio:814/618}
+.rm-scene{position:relative;max-width:720px;margin:0 auto;padding:14px 0 0;aspect-ratio:814/480}
 .rm-art{display:block;width:100%;height:auto;overflow:visible;direction:ltr}
 .rm-art,.rm-dust{z-index:1}.rm-art{position:relative}
-.rm-hero{position:absolute;right:2%;bottom:0;width:54%}
-.rm-dust{position:absolute;inset-inline:0;top:14px;width:100%;aspect-ratio:814/600;pointer-events:none}
+.rm-dust{position:absolute;inset-inline:0;top:14px;width:100%;aspect-ratio:814/462;pointer-events:none}
 .rm-pen{fill:none;stroke:#fff;stroke-linecap:round;stroke-linejoin:round}
 .rm-lamp{transform-box:view-box}
 .rm-lamp[data-lamp="0"]{transform-origin:177.3px 398px}.rm-lamp[data-lamp="1"]{transform-origin:273.9px 434px}.rm-lamp[data-lamp="2"]{transform-origin:371.8px 400px}
@@ -19,14 +18,12 @@ body.rm-cover #categories,body.rm-cover #headingNavigation,body.rm-cover #produc
 @keyframes rm-sway{0%,100%{transform:rotate(0)}25%{transform:rotate(2.6deg)}75%{transform:rotate(-2.6deg)}}
 
 .rm-intro{padding:6px 20px 0;text-align:center}
-.rm-intro h2{margin:0;font-size:clamp(22px,6.2vw,34px);font-weight:800;line-height:1.5;color:var(--g2);text-wrap:balance}
-.rm-intro p{margin:2px 0 0;font-size:14px;font-weight:600;color:#5c6b63}
+.rm-intro p{margin:2px 0 0;font-size:15px;font-weight:600;line-height:1.7;color:#4f5e56;text-wrap:balance}
 .rm-intro>*{opacity:0;transform:translateY(18px);transition:opacity .6s,transform .9s var(--ease)}
-.rm-intro p{transition-delay:.12s}
 .rm-intro.is-in>*{opacity:1;transform:none}
 
 .rm-prep{width:min(420px,calc(100% - 40px));margin:22px auto 6px;text-align:center}
-.rm-prep strong{display:block;font-size:16px;font-weight:800;color:var(--ink);opacity:0;transition:opacity .6s}
+.rm-prep strong{display:block;margin-inline:-16px;font-size:clamp(17px,4.9vw,24px);line-height:1.6;text-wrap:balance;font-weight:800;color:var(--ink);opacity:0;transition:opacity .6s}
 .rm-days{opacity:0;transition:opacity .5s .1s;position:relative;display:flex;justify-content:space-between;margin-top:20px}
 .rm-rail,.rm-window{position:absolute;top:8px;height:3px;border-radius:3px}
 .rm-rail{inset-inline:32px;background:#d8e0db}
@@ -44,48 +41,54 @@ body.rm-cover #categories,body.rm-cover #headingNavigation,body.rm-cover #produc
 .rm-prep.is-in .rm-stop:nth-of-type(n+2) b{border-color:var(--o);background:var(--o);transition-delay:1.2s}
 @keyframes rm-travel{from{transform:none}to{transform:translateX(var(--go)) rotate(-360deg)}}
 
-.rm-group{margin-top:34px}
-.rm-group-title{display:flex;align-items:center;gap:12px;margin:0 20px 4px;font-size:19px;font-weight:800;color:var(--g2)}
-.rm-group-title::before,.rm-group-title::after{content:"";flex:1;height:1.5px;background:var(--o);transform:scaleX(0);transition:transform .9s var(--ease)}
-.rm-group-title::before{transform-origin:left}.rm-group-title::after{transform-origin:right}
-.rm-group-title span{opacity:0;transition:opacity .5s .15s}
-.rm-group-title.is-in::before,.rm-group-title.is-in::after{transform:none}.rm-group-title.is-in span{opacity:1}
-
-/* الصنف: مثلث ذهبي ينرسم مثل طيّة السمبوسة، ثم ينفتح على الصورة. الجهة ثابتة حسب اتجاه الصحن في الصورة. */
-.rm-item{position:relative;display:flex;align-items:center;direction:ltr;min-height:236px;padding:8px 0}
-.rm-item.is-right{flex-direction:row-reverse}
-.rm-photo{position:relative;flex:0 0 63%;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.is-right .rm-photo{margin-right:-7%}.is-left .rm-photo{margin-left:-7%}
-.rm-reveal{display:block;overflow:hidden;clip-path:polygon(50% 58%,50% 58%,50% 58%);transition:clip-path 1.15s cubic-bezier(.6,0,.15,1) .42s}
-.rm-reveal img{display:block;width:100%;height:auto;transform:scale(1.22) rotate(-5deg);transition:transform 1.7s var(--ease) .5s}
+/* كل نوع كرت بحدود واضحة، فالصورة والاسم والسعر والزر ينقرون كشي واحد. */
+.rm-list{display:grid;gap:18px;margin-top:30px;padding:0 14px}
+.rm-item{display:flex;flex-direction:column;padding-bottom:14px;border:1.5px solid #d9e3dc;border-radius:22px;background:#f9fcfd;box-shadow:0 8px 24px #3e534814;overflow:hidden;opacity:0;transform:translateY(26px);transition:opacity .5s,transform .9s var(--ease)}
+.rm-item.is-in{opacity:1;transform:none}
+.rm-photo{position:relative;display:block;width:100%;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+/* مثلث ذهبي ينرسم مثل طيّة السمبوسة، ثم ينفتح على الصورة. */
+.rm-reveal{display:block;aspect-ratio:4/3;overflow:hidden;clip-path:polygon(50% 58%,50% 58%,50% 58%);transition:clip-path 1.15s cubic-bezier(.6,0,.15,1) .42s}
+.rm-reveal img{display:block;width:100%;height:100%;object-fit:cover;transform:scale(1.22) rotate(-5deg);transition:transform 1.7s var(--ease) .5s}
 .is-left .rm-reveal img{transform:scale(1.22) rotate(5deg)}
-.rm-reveal img{-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent),linear-gradient(transparent,#000 5%,#000 95%,transparent);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent),linear-gradient(transparent,#000 5%,#000 95%,transparent);-webkit-mask-composite:source-in;mask-composite:intersect}
 .rm-fold{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transform-origin:50% 58%;overflow:visible}
 .rm-fold path{fill:none;stroke:var(--o);stroke-width:1.1;stroke-linejoin:round;opacity:0;stroke-dasharray:1 1;stroke-dashoffset:1}
-.rm-copy{position:relative;z-index:1;flex:1;min-width:0;direction:inherit;text-align:center;padding:0 10px}
-[dir=rtl] .rm-copy{direction:rtl}
-.is-right .rm-copy{padding-right:0;padding-left:14px}.is-left .rm-copy{padding-left:0;padding-right:14px}
-.rm-new{display:inline-block;padding:2px 18px 3px;background:var(--red);color:#fff;font-size:12.5px;font-weight:800;line-height:1.6;clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,10px 100%,0 50%);transform:scaleX(0);transition:transform .5s cubic-bezier(.3,1.5,.5,1) .95s}
-.rm-copy h3{margin:6px 0 0;font-size:17px;font-weight:800;line-height:1.5;text-wrap:balance;overflow:hidden}
-.rm-copy h3 span{display:block;transform:translateY(105%);transition:transform .85s var(--ease) .75s}
-.rm-copy p{margin:0;font-size:12.5px;line-height:1.45;font-weight:600;color:#5c6b63;opacity:0;transition:opacity .6s 1.05s;text-wrap:balance}
-.rm-prices{display:grid;gap:7px;justify-content:center;margin-top:10px}
-.rm-price{position:relative;display:flex;align-items:center;justify-content:center;gap:5px;min-width:146px;min-height:44px;padding:0 17px;border:0;background:none;color:#fff;cursor:pointer;opacity:0;transform:translateY(16px);transition:opacity .45s 1.05s,transform .7s var(--ease) 1.05s;isolation:isolate;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.rm-price::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--g);clip-path:polygon(13px 0,calc(100% - 13px) 0,100% 50%,calc(100% - 13px) 100%,13px 100%,0 50%);transition:transform .16s ease-out,background .2s}
-.rm-price.is-gold{color:#2a2110;transition-delay:1.17s}.rm-price.is-gold::before{background:var(--o)}
-.rm-price span{font-size:12.5px;font-weight:700;white-space:nowrap}.rm-price b{font-size:20px;font-weight:800;line-height:1}.rm-price em{font-size:11.5px;font-style:normal;font-weight:700;white-space:nowrap}
-.rm-price:active::before{transform:scale(.95)}
-.rm-price i{position:absolute;top:-7px;inset-inline-end:2px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--red);color:#fff;font:800 12.5px/22px inherit;font-style:normal;line-height:22px;font-size:12.5px;font-weight:800;transform:scale(0);transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
-.rm-price.has-count i{transform:none}
-.rm-price:focus-visible,.rm-photo:focus-visible{outline:3px solid var(--g2);outline-offset:3px;border-radius:8px}
-.is-in>.rm-reveal,.rm-item.is-in .rm-reveal{clip-path:polygon(50% -120%,-110% 130%,210% 130%)}
-.is-in>.rm-reveal img,.rm-item.is-in .rm-reveal img{transform:none}
-.is-in>.rm-fold path,.rm-item.is-in .rm-fold path{opacity:1;stroke-dashoffset:0;transition:stroke-dashoffset .5s cubic-bezier(.6,0,.3,1)}
-.is-in>.rm-fold,.rm-item.is-in .rm-fold{opacity:0;transform:scale(1.9);transition:transform .8s cubic-bezier(.6,0,.4,1) .45s,opacity .45s ease-in .6s}
-.rm-item.is-in .rm-new,.rm-item.is-in h3 span{transform:none}
-.rm-item.is-in .rm-copy p{opacity:1}
-.rm-item.is-in .rm-price{opacity:1;transform:none}
-@media(hover:hover){.rm-price:hover::before{background:var(--g2)}.rm-price.is-gold:hover::before{background:#dda03d}.rm-item.is-in .rm-photo:hover img{transform:scale(1.03);transition:transform .5s var(--ease)}}
-@media(min-width:900px){.rm-list{display:grid;grid-template-columns:1fr 1fr;gap:10px 28px}.rm-item{min-height:300px}.rm-photo{flex-basis:58%}.is-right .rm-photo,.is-left .rm-photo{margin-inline:0}.rm-copy h3{font-size:21px}.rm-copy p{font-size:14px}}
+.rm-item.is-in .rm-reveal{clip-path:polygon(50% -120%,-110% 130%,210% 130%)}
+.rm-item.is-in .rm-reveal img{transform:none}
+.rm-item.is-in .rm-fold path{opacity:1;stroke-dashoffset:0;transition:stroke-dashoffset .5s cubic-bezier(.6,0,.3,1)}
+.rm-item.is-in .rm-fold{opacity:0;transform:scale(1.9);transition:transform .8s cubic-bezier(.6,0,.4,1) .45s,opacity .45s ease-in .6s}
+.rm-item h3{margin:6px 16px 0;text-align:center;font-size:21px;font-weight:800;line-height:1.5;text-wrap:balance}
+.rm-item p{margin:0 16px;text-align:center;font-size:13.5px;line-height:1.5;font-weight:600;color:#5c6b63}
+.rm-options{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:auto;padding:12px 14px 0}
+.rm-option{--c:var(--g);--on:#fff;display:grid;justify-items:center;gap:2px;padding:10px 8px 8px;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);--line:#d5dfd9;transition:box-shadow .25s}
+.rm-option.is-gold{--c:var(--o);--on:#2a2110;--line:#f0dcb6}
+.rm-option.has-count{box-shadow:inset 0 0 0 2px var(--c)}
+.rm-kind{font-size:14px;font-weight:700}
+.rm-cost{font-size:13px;font-weight:700}.rm-cost b{font-size:24px;font-weight:800;line-height:1.3}
+.rm-add,.rm-step{width:100%;height:46px;margin-top:6px;border-radius:12px}
+.rm-add{display:flex;align-items:center;justify-content:center;gap:7px;padding:0 6px;border:0;background:var(--c);color:var(--on);font:inherit;font-size:14.5px;font-weight:800;white-space:nowrap;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .16s ease-out}
+.rm-add svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rm-add:active,.rm-step button:active{transform:scale(.96)}
+.rm-add[hidden],.rm-step[hidden]{display:none}
+.rm-step{display:grid;grid-template-columns:46px 1fr 46px;align-items:center;animation:rm-pop .35s var(--ease)}
+.rm-step button{height:46px;border:0;border-radius:12px;background:var(--c);color:var(--on);font:inherit;font-size:24px;font-weight:700;line-height:1;cursor:pointer;touch-action:manipulation;transition:transform .16s ease-out}
+.rm-step output{text-align:center;font-size:20px;font-weight:800}
+@keyframes rm-pop{from{transform:scale(.94);opacity:.4}}
+.rm button:focus-visible{outline:3px solid var(--g2);outline-offset:2px}
+
+/* «يصلح لنظام الطيبات»: الزاوية الفاضية من الصورة، عكس جهة السمبوسة الواقفة. */
+.rm-arrow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 0 1.5px #fff)}
+.rm-arrow path{fill:none;stroke:var(--g);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1.2;stroke-dashoffset:1.1}
+.is-left .rm-arrow{transform:scaleX(-1)}
+.rm-diet{position:absolute;top:14px;left:14px;padding:9px 16px 10px;border-radius:12px;background:var(--g);color:#fff;font-size:15px;font-weight:800;line-height:1.5;white-space:nowrap;clip-path:inset(100% 40% 0 40% round 12px);transition:clip-path .65s var(--ease) 2.15s}
+.is-left .rm-diet{left:auto;right:14px}
+.rm-diet span{display:block;opacity:0;transform:translateY(10px);transition:opacity .35s 2.4s,transform .6s var(--ease) 2.4s}
+.rm-item.is-in .rm-arrow path{stroke-dashoffset:0}
+.rm-item.is-in .rm-arrow-line{transition:stroke-dashoffset .6s cubic-bezier(.6,0,.3,1) 1.4s}
+.rm-item.is-in .rm-arrow-head{transition:stroke-dashoffset .25s ease-out 1.95s}
+.rm-item.is-in .rm-diet{clip-path:inset(0 0 0 0 round 12px)}
+.rm-item.is-in .rm-diet span{opacity:1;transform:none}
+@media(hover:hover){.rm-add:hover{filter:brightness(.93)}.rm-item.is-in .rm-photo:hover img{transform:scale(1.03);transition:transform .5s var(--ease)}}
+@media(min-width:640px){.rm-list{grid-template-columns:1fr 1fr;gap:22px}}
+@media(min-width:1000px){.rm-list{grid-template-columns:repeat(3,1fr);margin-top:40px}}
 @media(prefers-reduced-motion:reduce){.rm *,.rm *::before,.rm *::after{transition:none!important;animation:none!important}.rm-prep.is-in .rm-moon{transform:translateX(var(--go))}}
 @media(max-width:760px){.rm{margin-inline:-12px}}

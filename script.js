@@ -2315,7 +2315,7 @@ function updateCoverBannerVisibility() {
 window.addEventListener("scroll", updateCoverBannerVisibility, { passive: true });
 window.addEventListener("resize", updateCoverBannerVisibility, { passive: true });
 // ---- مشهد الغلاف (cover.showcase): showcase-ramadan.js يتحمّل عند الحاجة فقط ----
-const SHOWCASE_VERSION = "20261230-1";
+const SHOWCASE_VERSION = "20261230-2";
 let activeShowcase = null, showcaseLoading = null;
 function loadShowcase(cover) {
   if (showcaseLoading) return showcaseLoading;
@@ -2333,11 +2333,10 @@ function showcaseQuantity(id, optionId) {
 function showcaseGroups(cover) {
   const visible = new Map(coverProducts(cover).map(item => [String(item.id), item]));
   return (Array.isArray(cover.showcaseData?.groups) ? cover.showcaseData.groups : []).map(group => ({
-    name: String((state.lang === "ar" ? group.nameAr : group.nameEn) || group.nameAr || ""),
     items: (Array.isArray(group.items) ? group.items : []).map(entry => {
       const item = visible.get(String(entry.id)), options = item && productOptions(item)?.items;
       if (!options || productIsSoldOut(item) || (item.availability?.status || "available") !== "available") return null;
-      return { id: String(item.id), side: entry.side, image: productImages(item)[0] || "", name: String((state.lang === "ar" ? entry.nameAr : entry.nameEn) || productName(item)), nameOther: state.lang === "ar" ? String(entry.nameEn || item.nameEn || "") : "", options: options.map(option => ({ id: option.id, name: state.lang === "ar" ? option.nameAr : option.nameEn, price: option.price })) };
+      return { id: String(item.id), side: entry.side, diet: /الطيبات/.test(group.nameAr || ""), image: productImages(item)[0] || "", name: String((state.lang === "ar" ? entry.nameAr : entry.nameEn) || productName(item)), nameOther: state.lang === "ar" ? String(entry.nameEn || item.nameEn || "") : "", options: options.map(option => ({ id: option.id, name: state.lang === "ar" ? option.nameAr : option.nameEn, price: option.price })) };
     }).filter(Boolean)
   })).filter(group => group.items.length);
 }
@@ -2356,7 +2355,7 @@ function renderShowcase(cover, stage) {
   loadShowcase(cover).then(art => {
     if (activeShowcase !== current) return;
     current.view = window.RamadanShowcase.mount(stage, {
-      art, groups, intro, hero: escapeHtml(String(cover.showcaseData.hero || "")), lang: state.lang, escapeHtml,
+      art, items: groups.flatMap(group => group.items), intro, lang: state.lang, escapeHtml,
       quantity: showcaseQuantity,
       open: id => openProductPage(id),
       add: (id, optionId) => {
@@ -2364,6 +2363,10 @@ function renderShowcase(cover, stage) {
         if (!option) return;
         if (!state.user?.name) return openAuth("login");
         addSelectedOptionsToCart(id, [{ ...option, quantity: 1, showQuantity: false, nameSuffix: true }]);
+      },
+      remove: (id, optionId) => {
+        const line = Object.entries(state.cart).find(([, entry]) => entry && String(entry.productId) === id && (entry.options || []).some(option => String(option.id) === optionId));
+        if (line) changeQuantity(line[0], -1);
       }
     });
   }).catch(error => { console.error("Showcase failed", error); if (activeShowcase === current) { closeShowcase(); stage.dataset.markup = ""; } });
