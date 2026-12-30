@@ -288,4 +288,5 @@ html.picker-mode .product-card.picker-selected::after{top:8px;inset-inline-end:8
 
 /* الهيدر بدون تغبيش الخلفية: التغبيش فوق الأغلفة المتحركة يعيد الرسم كل حركة إصبع ويثقّل السكرول على الجوال */
 .site-header{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#fffefb!important}
-
+/* غلاف المشهد («جديد رمضان»): الشعار داخل الصورة، فبدون تظليل أسود فوقها. */
+.world-tile.is-showcase::before{display:none}

@@ -1847,6 +1847,9 @@ function normalizeCovers(list) {
     innerVideoPoster: String(cover?.innerVideoPoster || "").trim(),
     isOffers: Array.isArray(cover?.offers) && cover.offers.length > 0,
     productLayout: cover?.productLayout === "list" ? "list" : "grid",
+    // مشهد خاص بدل شبكة المنتجات (مثل «جديد رمضان»): ملفه وبياناته ما تتحمّل إلا مع هالغلاف.
+    showcase: cover?.showcase === "ramadan" ? "ramadan" : "",
+    showcaseData: cover?.showcaseData && typeof cover.showcaseData === "object" ? cover.showcaseData : null,
     innerImages: (Array.isArray(cover?.innerImages) ? cover.innerImages : [cover?.innerImage]).map(src => String(src || "").trim()).filter(Boolean),
     imagePages: normalizeImagePages(cover?.imagePages),
     helperProductIds: (Array.isArray(cover?.helperProductIds) ? cover.helperProductIds : []).map(String).slice(0, 3),
@@ -1999,7 +2002,7 @@ function coverVideoMarkup(cover, inner = false) {
 function coverTileMarkup(cover) {
   if (cover.video) return `<a class="world-tile size-${cover.size} is-video${cover.glow ? " is-glow" : ""}" href="${escapeHtml(prettyPath(cover))}" data-cover-open="${escapeHtml(cover.id)}" aria-label="${escapeHtml(coverText(cover, "name"))}">${coverVideoMarkup(cover)}</a>`;
   const animated = cover.imageMode === "animated";
-  return `<a class="world-tile size-${cover.size}${animated ? " is-animated" : ""}${cover.glow ? " is-glow" : ""}" href="${escapeHtml(prettyPath(cover))}" data-cover-open="${escapeHtml(cover.id)}"${cover.hideName ? ` aria-label="${escapeHtml(coverText(cover, "name"))}"` : ""}>
+  return `<a class="world-tile size-${cover.size}${cover.showcase ? " is-showcase" : ""}${animated ? " is-animated" : ""}${cover.glow ? " is-glow" : ""}" href="${escapeHtml(prettyPath(cover))}" data-cover-open="${escapeHtml(cover.id)}"${cover.hideName ? ` aria-label="${escapeHtml(coverText(cover, "name"))}"` : ""}>
     ${animated ? coverMosaicMarkup(cover) : (cover.image ? `<img src="${escapeHtml(cover.image)}" alt="" loading="lazy" decoding="async">` : "")}
     ${cover.hideName ? "" : `<span class="world-tile-copy"><strong><span style="--name-scale:${cover.nameScale}">${escapeHtml(coverText(cover, "name"))}</span></strong>${coverText(cover, "description") ? `<small>${escapeHtml(coverText(cover, "description"))}</small>` : ""}</span>`}
   </a>`;
@@ -2311,6 +2314,60 @@ function updateCoverBannerVisibility() {
 }
 window.addEventListener("scroll", updateCoverBannerVisibility, { passive: true });
 window.addEventListener("resize", updateCoverBannerVisibility, { passive: true });
+// ---- مشهد الغلاف (cover.showcase): showcase-ramadan.js يتحمّل عند الحاجة فقط ----
+const SHOWCASE_VERSION = "20261230-1";
+let activeShowcase = null, showcaseLoading = null;
+function loadShowcase(cover) {
+  if (showcaseLoading) return showcaseLoading;
+  const style = new Promise((resolve, reject) => { const link = document.createElement("link"); link.rel = "stylesheet"; link.href = `${APP_BASE}showcase-ramadan.css?v=${SHOWCASE_VERSION}`; link.onload = resolve; link.onerror = reject; document.head.append(link); });
+  const script = new Promise((resolve, reject) => { const tag = document.createElement("script"); tag.src = `${APP_BASE}showcase-ramadan.js?v=${SHOWCASE_VERSION}`; tag.onload = resolve; tag.onerror = reject; document.head.append(tag); });
+  const art = fetch(cover.showcaseData.art).then(response => { if (!response.ok) throw new Error("showcase art"); return response.json(); });
+  showcaseLoading = Promise.all([art, style, script]).then(([data]) => data);
+  showcaseLoading.catch(() => { showcaseLoading = null; });
+  return showcaseLoading;
+}
+function showcaseOption(id, optionId) { return productOptions(product(id))?.items.find(option => option.id === optionId) || null; }
+function showcaseQuantity(id, optionId) {
+  return Object.values(state.cart).reduce((sum, entry) => entry && String(entry.productId) === String(id) && (entry.options || []).some(option => String(option.id) === optionId) ? sum + (Number(entry.quantity) || 0) : sum, 0);
+}
+function showcaseGroups(cover) {
+  const visible = new Map(coverProducts(cover).map(item => [String(item.id), item]));
+  return (Array.isArray(cover.showcaseData?.groups) ? cover.showcaseData.groups : []).map(group => ({
+    name: String((state.lang === "ar" ? group.nameAr : group.nameEn) || group.nameAr || ""),
+    items: (Array.isArray(group.items) ? group.items : []).map(entry => {
+      const item = visible.get(String(entry.id)), options = item && productOptions(item)?.items;
+      if (!options || productIsSoldOut(item) || (item.availability?.status || "available") !== "available") return null;
+      return { id: String(item.id), side: entry.side, image: productImages(item)[0] || "", name: String((state.lang === "ar" ? entry.nameAr : entry.nameEn) || productName(item)), nameOther: state.lang === "ar" ? String(entry.nameEn || item.nameEn || "") : "", options: options.map(option => ({ id: option.id, name: state.lang === "ar" ? option.nameAr : option.nameEn, price: option.price })) };
+    }).filter(Boolean)
+  })).filter(group => group.items.length);
+}
+function closeShowcase() { activeShowcase?.view?.destroy(); activeShowcase = null; document.body.classList.remove("rm-cover"); }
+function renderShowcase(cover, stage) {
+  const groups = stage && cover?.showcase && cover.showcaseData?.art ? showcaseGroups(cover) : [];
+  if (!groups.length) { if (activeShowcase) closeShowcase(); return; }
+  const signature = JSON.stringify([cover.id, state.lang, groups]);
+  document.body.classList.add("rm-cover");
+  if (activeShowcase?.signature === signature) return;
+  // نفس الغلاف تغيّر سعره أو لغته: نحدّث الأصناف بدون إعادة رسم الشعار.
+  const intro = activeShowcase?.coverId !== cover.id;
+  activeShowcase?.view?.destroy();
+  const current = activeShowcase = { coverId: cover.id, signature, view: null };
+  stage.dataset.markup = "showcase"; stage.innerHTML = "";
+  loadShowcase(cover).then(art => {
+    if (activeShowcase !== current) return;
+    current.view = window.RamadanShowcase.mount(stage, {
+      art, groups, intro, hero: escapeHtml(String(cover.showcaseData.hero || "")), lang: state.lang, escapeHtml,
+      quantity: showcaseQuantity,
+      open: id => openProductPage(id),
+      add: (id, optionId) => {
+        const option = showcaseOption(id, optionId);
+        if (!option) return;
+        if (!state.user?.name) return openAuth("login");
+        addSelectedOptionsToCart(id, [{ ...option, quantity: 1, showQuantity: false, nameSuffix: true }]);
+      }
+    });
+  }).catch(error => { console.error("Showcase failed", error); if (activeShowcase === current) { closeShowcase(); stage.dataset.markup = ""; } });
+}
 function renderCoverStage() {
   const cover = activeCover();
   document.body.classList.toggle("cover-mode", Boolean(cover));
@@ -2318,9 +2375,10 @@ function renderCoverStage() {
   document.body.classList.toggle("cover-image-page", Boolean(cover && !cover.filtered && !activeProductFilter() && cover.imagePages.some(page => page.active && page.image && page.regions.length)));
   // صفحة الغلاف تبدأ بالأقسام والمنتجات على طول؛ الهيدر يعرض «رجوع» واسم الغلاف بدل اسم المخبز.
   const stage = $("#coverStage");
+  renderShowcase(cover, stage);
   // غلاف فيديو بقسم واحد (مثل عروض الجمعة البيضاء): بدون شريط الأقسام ولا عنوان القسم.
   document.body.classList.toggle("offers-cover", Boolean(cover?.isOffers || (cover?.video && cover.items.filter(item => item.type === "category").length === 1)));
-  if (stage) {
+  if (stage && !activeShowcase) {
     // غلاف الفيديو: الفيديو نفسه أعلى صفحة الغلاف (يبقى شغال بدون إعادة تحميل).
     const banner = cover?.video || cover?.innerVideo ? `<div class="cover-video-banner">${coverVideoMarkup(cover, true)}</div>` : "";
     if (stage.dataset.markup !== banner) { stage.dataset.markup = banner; stage.innerHTML = banner; stage.querySelector("video")?.play?.()?.catch?.(() => {}); observeMotion(); }
@@ -3240,6 +3298,7 @@ function renderCartBar() {
   $("#checkoutBtn").textContent = tableReservationActive() ? "إتمام الحجز ←" : tr("checkout");
   if (typeof renderCartOfferBanner === "function") renderCartOfferBanner();
   updateCartShareBar();
+  activeShowcase?.view?.syncCart();
 }
 
 function renderProductDetail(id) {
