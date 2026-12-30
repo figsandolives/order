@@ -289,6 +289,7 @@ html.picker-mode .product-card.picker-selected::after{top:8px;inset-inline-end:8
 /* الهيدر بدون تغبيش الخلفية: التغبيش فوق الأغلفة المتحركة يعيد الرسم كل حركة إصبع ويثقّل السكرول على الجوال */
 .site-header{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#fffefb!important}
 /* غلاف المشهد («جديد رمضان»): الشعار داخل الصورة، فبدون تظليل أسود فوقها. */
+.world-tile.is-showcase{background:#f9fcfd}
 .world-tile.is-showcase::before{display:none}
 /* مروحة على كل جهة من شعار الغلاف، مركزها برا الكادر وما يبين إلا طرفها:
    الصحن ينزل من فوق، يوقف، ثم يلف لتحت ويطلع، ووراه اللي بعده. الحركة (rm-fan-N) تنكتب من showcaseRingMarkup حسب عدد الصحون. */
@@ -296,4 +297,6 @@ html.picker-mode .product-card.picker-selected::after{top:8px;inset-inline-end:8
 .rm-fan.is-right{right:-2.5%;--dir:1}.rm-fan.is-left{left:-2.5%;--dir:-1}
 .rm-fan-rim{position:absolute;left:50%;top:50%;width:calc(var(--r) * 2);height:calc(var(--r) * 2);margin:calc(var(--r) * -1) 0 0 calc(var(--r) * (var(--dir) - 1));z-index:0;border:1.5px solid #e9b05366;border-radius:50%}
 .world-tile .rm-fan img{z-index:1;position:absolute;inset:auto;left:5cqw;top:50%;width:90cqw;max-width:none;height:auto;margin-top:-37cqw;object-fit:contain;transition:none;transform:rotate(calc(var(--dir) * 62deg));transform-origin:calc(50% + var(--r) * var(--dir)) 37cqw;visibility:hidden;will-change:transform}
+.rm-fan-rim{opacity:0;transform:scale(.9);transition:opacity .8s,transform 1.1s cubic-bezier(.16,1,.3,1)}.fans-in .rm-fan-rim{opacity:1;transform:none}
+.world-tile:not(.fans-in) .rm-fan img{animation:none!important}
 @media(prefers-reduced-motion:reduce){.world-tile .rm-fan img{animation:none!important}.world-tile .rm-fan img:first-of-type{transform:none;visibility:visible}}
