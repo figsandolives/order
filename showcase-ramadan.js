@@ -148,8 +148,8 @@
 
   // ---- الأصناف ----
   const TEXT = {
-    ar: { prep: "اطلب الآن.. واستلم بعد يوم أو يومين", add: "أضف للسلة", more: "زيادة", less: "تقليل", diet: "يصلح لنظام الطيبات", currency: "د.ك" },
-    en: { prep: "Order now.. get it in 1 or 2 days", add: "Add to cart", more: "Increase", less: "Decrease", diet: "Suits Al-Tayyibat diet", currency: "KD" }
+    ar: { prep: "اطلب الآن.. واستلم بعد يوم أو يومين", add: "أضف للسلة", short: "أضف", more: "زيادة", less: "تقليل", diet: "يصلح لنظام الطيبات", currency: "د.ك" },
+    en: { prep: "Order now.. get it in 1 or 2 days", add: "Add to cart", short: "Add", more: "Increase", less: "Decrease", diet: "Suits Al-Tayyibat diet", currency: "KD" }
   };
   const TRIANGLE = `<svg class="rm-fold" viewBox="0 0 100 80" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M50 12 L84 70 L16 70 Z"/></svg>`;
   // نوع من نظام الطيبات: سهم يطلع من السمبوسة نفسها ويوصل للكادر، ثم ينفتح الكادر.
@@ -164,13 +164,13 @@
       const data = `data-rm-id="${safe(item.id)}" data-rm-option="${safe(entry.id)}"`, label = safe(`${full}، ${entry.name}`);
       return `<div class="rm-option ${i ? "is-gold" : "is-green"}" ${data}>
           <span class="rm-kind">${safe(entry.name)}</span><span class="rm-cost"><b>${price(entry.price)}</b> ${text.currency}</span>
-          <button type="button" class="rm-add" data-rm-add aria-label="${safe(text.add)}: ${label}">${CART}<span>${text.add}</span></button>
+          <button type="button" class="rm-add" data-rm-add aria-label="${safe(text.add)}: ${label}">${CART}<span>${text.short}</span></button>
           <div class="rm-step" hidden><button type="button" data-rm-more aria-label="${safe(text.more)}: ${label}">+</button><output data-rm-count></output><button type="button" data-rm-less aria-label="${safe(text.less)}: ${label}">−</button></div>
         </div>`;
     };
     return `<article class="rm-item is-${item.side === "left" ? "left" : "right"}${item.diet ? " is-diet" : ""}">
       <button type="button" class="rm-photo" data-rm-open="${safe(item.id)}" aria-label="${safe(full)}"><span class="rm-reveal"><img src="${safe(item.image)}" alt="" width="1200" height="966" decoding="async"></span>${TRIANGLE}${item.diet ? dietMarkup(text) : ""}</button>
-      <div class="rm-copy"><h3>${item.lead ? `<small>${safe(item.lead)}</small> ` : ""}<span>${safe(item.name)}</span></h3>${lang === "ar" && item.nameOther ? `<p lang="en" dir="ltr">${safe(item.nameOther.replace(/^with /, ""))}</p>` : ""}
+      <div class="rm-copy"><h3>${safe(item.name)}</h3>${lang === "ar" && item.nameOther ? `<p lang="en" dir="ltr">${safe(item.nameOther.replace(/^with /, ""))}</p>` : ""}
       <div class="rm-options">${item.options.map(option).join("")}</div></div>
     </article>`;
   }
@@ -180,13 +180,14 @@
     stage.innerHTML = `<div class="rm" dir="${context.lang === "ar" ? "rtl" : "ltr"}">
       <div class="rm-scene"></div>
       <p class="rm-prep">${text.prep}</p>
+      ${context.items[0]?.lead ? `<h2 class="rm-lead">${context.escapeHtml(context.items[0].lead)}</h2>` : ""}
       <div class="rm-list">${context.items.map(item => itemMarkup(item, text, context)).join("")}</div>
     </div>`;
     const root = stage.firstElementChild, holder = root.querySelector(".rm-scene");
     const scene = createScene(holder, context.art);
     const began = performance.now();
     let scrolled = !context.intro;
-    const revealables = [...root.querySelectorAll(".rm-prep,.rm-item")];
+    const revealables = [...root.querySelectorAll(".rm-prep,.rm-lead,.rm-item")];
     const waiting = new Set();
     const show = element => { element.classList.add("is-in"); waiting.delete(element); };
     const release = () => { let i = 0; for (const element of [...waiting]) setTimeout(show, 140 * i++, element); };
