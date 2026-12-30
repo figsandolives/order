@@ -2341,7 +2341,7 @@ function firstShowcaseVisit(coverId) {
   try { if (localStorage.getItem(key)) return false; localStorage.setItem(key, "1"); return true; }
   catch { const seen = (firstShowcaseVisit.seen ||= new Set()); if (seen.has(key)) return false; seen.add(key); return true; }
 }
-const SHOWCASE_VERSION = "20261230-13";
+const SHOWCASE_VERSION = "20261230-14";
 let activeShowcase = null, showcaseLoading = null;
 function loadShowcase(cover) {
   if (showcaseLoading) return showcaseLoading;

@@ -168,12 +168,19 @@
           <div class="rm-step" hidden><button type="button" data-rm-more aria-label="${safe(text.more)}: ${label}">+</button><output data-rm-count></output><button type="button" data-rm-less aria-label="${safe(text.less)}: ${label}">−</button></div>
         </div>`;
     };
-    return `<article class="rm-item is-${item.side === "left" ? "left" : "right"}${item.diet ? " is-diet" : ""}">
+    return `<article data-rm-item="${safe(item.id)}" class="rm-item is-${item.side === "left" ? "left" : "right"}${item.diet ? " is-diet" : ""}">
       <button type="button" class="rm-photo" data-rm-open="${safe(item.id)}" aria-label="${safe(full)}"><span class="rm-reveal"><img src="${safe(item.image)}" alt="" width="1200" height="966" decoding="async"></span>${TRIANGLE}${item.diet ? dietMarkup(text) : ""}</button>
       <div class="rm-copy"><h3>${safe(item.name)}</h3>${lang === "ar" && item.nameOther ? `<p lang="en" dir="ltr">${safe(item.nameOther.replace(/^with /, ""))}</p>` : ""}
       <div class="rm-options">${item.options.map(option).join("")}</div></div>
     </article>`;
   }
+
+  const SEEN_KEY = "figs-showcase-seen:ramadan-2027";
+  const seenItems = {
+    ids: new Set((() => { try { return JSON.parse(localStorage.getItem(SEEN_KEY)) || []; } catch { return []; } })()),
+    has(id) { return this.ids.has(id); },
+    add(id) { if (this.ids.has(id)) return; this.ids.add(id); try { localStorage.setItem(SEEN_KEY, JSON.stringify([...this.ids])); } catch {} }
+  };
 
   function mount(stage, context) {
     const text = TEXT[context.lang] || TEXT.ar;
@@ -189,7 +196,9 @@
     let scrolled = !context.intro;
     const revealables = [...root.querySelectorAll(".rm-prep,.rm-lead,.rm-item")];
     const waiting = new Set();
-    const show = element => { element.classList.add("is-in"); waiting.delete(element); };
+    const show = element => { element.classList.add("is-in"); waiting.delete(element); if (element.dataset.rmItem) seenItems.add(element.dataset.rmItem); };
+    // حركة ظهور كل صنف مرة وحدة لكل جهاز: اللي انشاف قبل يطلع جاهز بدون حركة.
+    if (!context.intro) revealables.forEach(element => { if (!element.dataset.rmItem || seenItems.has(element.dataset.rmItem)) element.classList.add("is-still", "is-in"); });
     const release = () => { let i = 0; for (const element of [...waiting]) setTimeout(show, 140 * i++, element); };
     const onScroll = () => { if (!scrolled && window.scrollY > 24) { scrolled = true; release(); } };
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -206,7 +215,7 @@
       early = new IntersectionObserver(seen, { threshold: .22 });
       observer = new IntersectionObserver(seen, { rootMargin: "0px 0px -17% 0px", threshold: .5 });
       const firstRow = [...root.querySelectorAll(".rm-item")].slice(0, window.innerWidth >= 900 ? 2 : 1);
-      revealables.forEach(element => (element.matches(".rm-item") && !firstRow.includes(element) ? observer : early).observe(element));
+      revealables.filter(element => !element.classList.contains("is-in")).forEach(element => (element.matches(".rm-item") && !firstRow.includes(element) ? observer : early).observe(element));
       root.addEventListener("focusin", event => { const item = event.target.closest(".rm-item"); if (item) show(item); });
       timer = setTimeout(() => { scrolled = true; release(); }, 3300);
     }
