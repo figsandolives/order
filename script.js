@@ -2335,7 +2335,7 @@ function updateCoverBannerVisibility() {
 window.addEventListener("scroll", updateCoverBannerVisibility, { passive: true });
 window.addEventListener("resize", updateCoverBannerVisibility, { passive: true });
 // ---- مشهد الغلاف (cover.showcase): showcase-ramadan.js يتحمّل عند الحاجة فقط ----
-const SHOWCASE_VERSION = "20261230-11";
+const SHOWCASE_VERSION = "20261230-12";
 let activeShowcase = null, showcaseLoading = null;
 function loadShowcase(cover) {
   if (showcaseLoading) return showcaseLoading;
