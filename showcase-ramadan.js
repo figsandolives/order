@@ -211,9 +211,9 @@
         // الأصناف اللي ظاهرة من أول الصفحة تنتظر الشعار يخلص، إلا لو العميل نزل بنفسه.
         if (scrolled || performance.now() - began > 3300) show(entry.target);
       });
-      // كل صنف يبدأ ظهوره لما يوصل وسطه قرابة 80-85% من طول الشاشة. العبارات وأول صف ظاهرين من البداية فما ينتظرون النزول.
+      // كل صنف يبدأ ظهوره لما يوصل وسطه قرابة 90% من طول الشاشة. العبارات وأول صف ظاهرين من البداية فما ينتظرون النزول.
       early = new IntersectionObserver(seen, { threshold: .22 });
-      observer = new IntersectionObserver(seen, { rootMargin: "0px 0px -17% 0px", threshold: .5 });
+      observer = new IntersectionObserver(seen, { rootMargin: "0px 0px -9% 0px", threshold: .5 });
       const firstRow = [...root.querySelectorAll(".rm-item")].slice(0, window.innerWidth >= 900 ? 2 : 1);
       revealables.filter(element => !element.classList.contains("is-in")).forEach(element => (element.matches(".rm-item") && !firstRow.includes(element) ? observer : early).observe(element));
       root.addEventListener("focusin", event => { const item = event.target.closest(".rm-item"); if (item) show(item); });
