@@ -155,7 +155,7 @@
   // نوع من نظام الطيبات: سهم يطلع من السمبوسة نفسها ويوصل للكادر، ثم ينفتح الكادر.
   const dietMarkup = text => `<svg class="rm-arrow" viewBox="0 0 400 300" aria-hidden="true"><path class="rm-arrow-line" pathLength="1" d="M176 172C116 176 82 138 84 78"/><path class="rm-arrow-head" pathLength="1" d="M70 93L84 75L99 91"/></svg><span class="rm-diet"><span>${text.diet}</span></span>`;
   const CART = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.3 11.2h10.3L20 7.6H6.2"/><circle cx="9" cy="19.4" r="1.5"/><circle cx="16.6" cy="19.4" r="1.5"/></svg>`;
-  // كل نوع كرت مستقل: صورته، تحتها اسمه، وتحته خيارين كل واحد بسعره وزر إضافة صريح.
+  // كل نوع بدون كادر: صورته سايحة مع الخلفية، وجنبها اسمه وخيارين، كل واحد بسعره وزر إضافة صريح.
   function itemMarkup(item, text, context) {
     const { escapeHtml: safe, lang } = context;
     const full = [item.lead, item.name].filter(Boolean).join(" ");
@@ -170,8 +170,8 @@
     };
     return `<article class="rm-item is-${item.side === "left" ? "left" : "right"}${item.diet ? " is-diet" : ""}">
       <button type="button" class="rm-photo" data-rm-open="${safe(item.id)}" aria-label="${safe(full)}"><span class="rm-reveal"><img src="${safe(item.image)}" alt="" width="1200" height="966" decoding="async"></span>${TRIANGLE}${item.diet ? dietMarkup(text) : ""}</button>
-      <h3>${item.lead ? `<small>${safe(item.lead)}</small> ` : ""}<span>${safe(item.name)}</span></h3>${lang === "ar" && item.nameOther ? `<p lang="en" dir="ltr">${safe(item.nameOther.replace(/^with /, ""))}</p>` : ""}
-      <div class="rm-options">${item.options.map(option).join("")}</div>
+      <div class="rm-copy"><h3>${item.lead ? `<small>${safe(item.lead)}</small> ` : ""}<span>${safe(item.name)}</span></h3>${lang === "ar" && item.nameOther ? `<p lang="en" dir="ltr">${safe(item.nameOther.replace(/^with /, ""))}</p>` : ""}
+      <div class="rm-options">${item.options.map(option).join("")}</div></div>
     </article>`;
   }
 
